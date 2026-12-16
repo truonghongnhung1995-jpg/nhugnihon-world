@@ -20,10 +20,11 @@ JP.world = (() => {
 
   function create(canvas, opts = {}) {
     const ctx = canvas.getContext("2d");
-    const st = {scene: null, x: 0, y: 0, face: 1, walk: 0, moving: false, time: 0, tod: opts.tod != null ? opts.tod : todOf(new Date().getHours()), auto: opts.auto !== false, fade: 0, fadeDir: 0, pending: null};
+    const st = {scene: null, x: 0, y: 0, face: 1, walk: 0, moving: false, time: 0, tod: opts.tod != null ? opts.tod : todOf(new Date().getHours()), auto: opts.auto !== false, fade: 0, fadeDir: 0, pending: null, flags: Object.assign({window: false, lamp: false}, opts.flags || {})};
+    let tstat = {leaves: 0, bloom: 0, gold: 0}, tstatT = -99;
     let S = null, N = 0, M = 0, objs = [], solid = null, portals = [], msgFlag = null, cd = 0;
     let camX = 0, camY = 0, w = 0, h = 0, dpr = 1, raf = 0, last = 0, alive = true, zoom = 1, near = null, wantAct = false;
-    const keys = {}, joy = {x: 0, y: 0}, hooks = {marker: opts.marker, onNear: opts.onNear, onScene: opts.onScene, onMsg: opts.onMsg, onAct: opts.onAct};
+    const keys = {}, joy = {x: 0, y: 0}, hooks = {treeInfo: opts.treeInfo, marker: opts.marker, onNear: opts.onNear, onScene: opts.onScene, onMsg: opts.onMsg, onAct: opts.onAct};
 
     function load(id, x, y) {
       S = JP.worldData.scenes[id]; st.scene = id; N = S.rows.length; M = S.rows[0].length;
@@ -53,6 +54,7 @@ JP.world = (() => {
     const distTo = o => { const cx = Math.max(o.x, Math.min(st.x, o.x + o.w)), cy = Math.max(o.y, Math.min(st.y, o.y + o.h)); return Math.hypot(st.x - cx, st.y - cy); };
     function step(dt) {
       st.time += dt; if (cd > 0) cd -= dt;
+      if (hooks.treeInfo && st.time - tstatT > 4) { tstatT = st.time; try { tstat = hooks.treeInfo() || tstat; } catch (e) {} }
       if (st.fadeDir) {
         st.fade += st.fadeDir * dt / 0.22;
         if (st.fadeDir > 0 && st.fade >= 1) { st.fade = 1; const p = st.pending; st.pending = null; load(p.to, p.tx, p.ty); st.fadeDir = -1; cd = 0.5; }
@@ -99,8 +101,9 @@ JP.world = (() => {
     function faceL(o, fn) { const [ox, oy] = P(o.x, o.y + o.h, 0); ctx.save(); ctx.transform(TW / 2, TH / 2, 0, -1, ox, oy); ctx.scale(1 / 1, 1); fn(); ctx.restore(); }
     function faceR(o, fn) { const [ox, oy] = P(o.x + o.w, o.y + o.h, 0); ctx.save(); ctx.transform(TW / 2, -TH / 2, 0, -1, ox, oy); fn(); ctx.restore(); }
     const night = () => st.tod === 3 || st.tod === 2;
-    function winRect(u, base, ww, hh, lit) {
-      ctx.fillStyle = lit ? "#ffe9a0" : "#a9d6f2"; ctx.fillRect(u, base, ww, hh);
+    function winRect(u, base, ww, hh, lit, open) {
+      ctx.fillStyle = open ? "#d8f1ff" : lit ? "#ffe9a0" : "#a9d6f2"; ctx.fillRect(u, base, ww, hh);
+      if (open) { ctx.fillStyle = "rgba(255,160,190,.8)"; ctx.fillRect(u, base, ww * 0.18, hh); ctx.fillRect(u + ww * 0.82, base, ww * 0.18, hh); }
       ctx.strokeStyle = "rgba(90,60,40,.55)"; ctx.lineWidth = 0.03; ctx.strokeRect(u, base, ww, hh);
     }
     function building(o) {
@@ -128,8 +131,8 @@ JP.world = (() => {
       const tone = o.tone === "kon" ? ["#eaf2f8", "#dbe8f2", "#c8d9e8"] : ["#f3e3cf", "#e8d2b6", "#d9bc9a"];
       box(o, tone[0], tone[1], tone[2]);
       const lit = night();
-      if (o.w > o.h) faceL(o, () => { ctx.fillStyle = "rgba(120,80,50,.25)"; ctx.fillRect(0, 0, o.w, 6); (o.wins || []).forEach(u => winRect(u, 52, 1.2, 40, true)); });
-      else faceR(o, () => { ctx.fillStyle = "rgba(120,80,50,.25)"; ctx.fillRect(0, 0, o.h, 6); (o.wins || []).forEach(u => winRect(o.h - u - 1.2, 52, 1.2, 40, true)); });
+      if (o.w > o.h) faceL(o, () => { ctx.fillStyle = "rgba(120,80,50,.25)"; ctx.fillRect(0, 0, o.w, 6); (o.wins || []).forEach(u => winRect(u, 52, 1.2, 40, true, st.flags.window)); });
+      else faceR(o, () => { ctx.fillStyle = "rgba(120,80,50,.25)"; ctx.fillRect(0, 0, o.h, 6); (o.wins || []).forEach(u => winRect(o.h - u - 1.2, 52, 1.2, 40, true, st.flags.window)); });
       if (lit) (o.wins || []).forEach(u => { const p = o.w > o.h ? P(o.x + u + 0.6, o.y + o.h, 1.8) : P(o.x + o.w, o.y + o.h - u - 0.6, 1.8); glow(p[0], p[1], 50, "255,226,140", 0.35); });
     }
     function tree(o) {
@@ -137,7 +140,13 @@ JP.world = (() => {
         const [sx, sy] = P(o.x + 1, o.y + 1, 0);
         ctx.fillStyle = "#7a4f33"; poly([[sx - 12, sy], [sx + 12, sy], [sx + 8, sy - 80], [sx - 8, sy - 80]], "#8a5a3a");
         [[0, -110, 62, "#5fbf74"], [-44, -86, 40, "#6ccb80"], [44, -86, 40, "#6ccb80"], [0, -140, 38, "#7fd790"]].forEach(([dx, dy, r, c]) => { ctx.beginPath(); ctx.arc(sx + dx, sy + dy, r, 0, 7); ctx.fillStyle = c; ctx.fill(); });
-        for (let i = 0; i < 9; i++) { const a = i * 2.4 + st.time * 0.6; ctx.fillStyle = `rgba(255,${200 + (i % 3) * 18},${220},.9)`; ctx.beginPath(); ctx.arc(sx + Math.cos(a * 1.3) * 48, sy - 112 + Math.sin(a) * 34, 3.4, 0, 7); ctx.fill(); }
+        const n = Math.min(70, tstat.leaves), nb = Math.min(40, tstat.bloom), ng = Math.min(8, tstat.gold);
+        for (let i = 0; i < n + nb + ng; i++) {
+          const a = (i * 2.399963) % 6.2832, rr = Math.sqrt(((i * 0.618) % 1)) , cx = sx + Math.cos(a) * 66 * rr, cy = sy - 112 + Math.sin(a) * 52 * rr - 10 * rr, tw = 0.6 + 0.4 * Math.sin(st.time * 2 + i);
+          const kind = i < n ? 0 : i < n + nb ? 1 : 2;
+          ctx.fillStyle = kind === 0 ? `rgba(230,255,200,${tw})` : kind === 1 ? `rgba(255,170,200,${0.8 + 0.2 * tw})` : `rgba(255,214,90,${tw})`;
+          ctx.beginPath(); ctx.arc(cx, cy, kind === 2 ? 5 : kind === 1 ? 3.6 : 2.8, 0, 7); ctx.fill();
+        }
         if (night()) glow(sx, sy - 100, 120, "255,230,170", 0.35);
         return;
       }
@@ -147,6 +156,7 @@ JP.world = (() => {
     }
     function furniture(o) {
       const [t, l, r] = o.col; box(o, t, l, r);
+      if (o.name === "Đèn" && st.flags.lamp) { const [lx, ly] = P(o.x + .5, o.y + .5, o.hgt); glow(lx, ly, 130, "255,225,140", 0.6); }
       if (o.emoji) { const [sx, sy] = P(o.x + o.w / 2, o.y + o.h / 2, o.hgt); ctx.font = "20px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(o.emoji, sx, sy - 2); }
     }
     function lamp(o) {
@@ -222,6 +232,7 @@ JP.world = (() => {
         if (o.k === "b") building(o); else if (o.k === "wall") wall(o); else if (o.k === "t") tree(o); else if (o.k === "f") furniture(o); else if (o.k === "l") lamp(o); else if (o.k === "d") deco(o); else if (o.k === "n") npc(o);
         ctx.globalAlpha = 1;
       }
+      if (st.flags.window && S.id === "home") for (let i = 0; i < 8; i++) { const u = (st.time * 0.22 + i / 8) % 1, [px, py] = P(2.2 + u * 6, 1.2 + Math.sin(u * 6 + i) * 0.8 + u * 3.5, 1.7 - u * 1.4); ctx.font = "14px sans-serif"; ctx.textAlign = "center"; ctx.fillText("🌸", px, py); }
       if (near) { const [sx, sy] = P(near.x + near.w / 2, near.y + near.h / 2, near.hgt + 0.4); ctx.fillStyle = "rgba(255,255,255,.95)"; ctx.beginPath(); ctx.arc(sx, sy - 14 + Math.sin(st.time * 5) * 2, 8, 0, 7); ctx.fill(); ctx.fillStyle = "#5a3a40"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("E", sx, sy - 14 + Math.sin(st.time * 5) * 2); }
       ctx.restore();
       const a = S.indoor ? t.a * 0.3 : t.a;
@@ -248,7 +259,7 @@ JP.world = (() => {
     const startScene = JP.worldData.scenes[opts.scene] ? opts.scene : "street";
     load(startScene, opts.x, opts.y);
     raf = requestAnimationFrame(frame);
-    return {st, joy, keys, stop, resize, step, draw, load, act: () => { wantAct = true; }, setTod: i => { st.tod = ((i % 4) + 4) % 4; st.auto = false; }, blocked: isBlocked, scene: () => S, near: () => near, objs: () => objs};
+    return {st, joy, keys, stop, resize, step, draw, load, act: () => { wantAct = true; }, go: (to, tx, ty) => { if (!st.fadeDir) { st.pending = {to, tx, ty}; st.fadeDir = 1; } }, refreshTree: () => { tstatT = -99; }, setTod: i => { st.tod = ((i % 4) + 4) % 4; st.auto = false; }, blocked: isBlocked, scene: () => S, near: () => near, objs: () => objs};
   }
   return {create, TOD, todOf, proj, TW, TH};
 })();

@@ -73,3 +73,10 @@ body.world-playing .view { margin: 0 auto; width: 100%; }
 .wd-opts .btn { text-align: left; white-space: normal; min-height: 44px; }
 .wd-wrong { background: #fde8e8; color: #8a2f2f; border-radius: 10px; padding: 6px 10px; margin: 6px 0; font-size: .92rem; }
 .wd-card { max-height: 62%; overflow: auto; bottom: 90px; }
+.wd-magic { position: absolute; inset: 60px 8px 8px 8px; max-width: 460px; margin: 0 auto; overflow: auto; background: rgba(255,255,255,.97); color: #3a2430; border-radius: 16px; padding: 14px 16px; box-shadow: 0 6px 20px rgba(0,0,0,.3); z-index: 3; }
+.wd-magic[hidden] { display: none; }
+.wd-magic input[type=text] { flex: 1; min-height: 44px; padding: 6px 10px; border-radius: 10px; border: 1px solid #c9b8d8; font-size: 1.1rem; }
+.wd-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.wd-mres { border-radius: 10px; padding: 8px 12px; margin-top: 8px; background: #e8f6ec; }
+.wd-mres.odd { background: #fde8e8; } .wd-mres.need, .wd-mres.shape, .wd-mres.unknown, .wd-mres.empty { background: #fff4d6; }
+.wd-mres p { margin: .2rem 0; }

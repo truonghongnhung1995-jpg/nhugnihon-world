@@ -32,7 +32,7 @@ Bản fork của Nhugnihon 1.27.1 (bản cũ giữ nguyên): thế giới sống
 - CẦN người rành tiếng Nhật rà soát toàn bộ câu trong world-story.js (đặc biệt: ことのはを あげる, さくらの きが あるよ, いって きます).
 
 ## Chưa làm
-- Mốc 4: Language Magic, Cây Ngôn từ dữ liệu thật, bằng chứng học, test + báo cáo 11 mục.
+- Mốc 4: XONG (Language Magic, Cây Ngôn dữ liệu thật, test w4). Còn: người rành tiếng Nhật rà soát câu mẫu, test cảm ứng thật trên điện thoại.
 - Thêm route `world` vào js/app.js (MOBILE, TITLE, LAZY, mảng tên route) + lối vào từ Trò chơi; thêm file mới vào sw.js APP_FILES.
 
 ## Kỹ thuật cần nhớ

@@ -172,3 +172,8 @@ Thi thử: bài đang làm dở từ bản trước vẫn làm tiếp được (
 
 ### Không đổi
 Font, biểu tượng Kanji, thương hiệu, màu pastel, chú heo Mochi.
+
+## 2.0.0-world.5 (Mốc 4)
+- Phép ngôn ngữ (✨): dựng câu bằng ô chạm hoặc gõ kana/romaji. 8 động từ, 8 vật, 4 nơi, luật offline. Hiệu ứng: mở cửa sổ (hoa anh đào bay vào), bật đèn, đọc thư, mua/uống/ăn (túi đồ), đi đến tiệm/Konbini. Câu sai nghĩa ghi bằng chứng sai kèm giải thích; câu thiếu điều kiện chỉ nhắc, không tính sai.
+- Cây Ngôn lấy dữ liệu thật: lá = từ đã trả lời đúng, hoa = từ nhớ chắc, lá vàng = kotodama. Tương tác để xem số liệu.
+- Trạng thái cửa sổ/đèn/túi lưu qua lần mở sau (setting worldFlags). Test: t/w4.py (24 ca luật + luồng UI).

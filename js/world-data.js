@@ -29,7 +29,7 @@ JP.worldData = (() => {
     B(2, 14, 4, 4, 1.8, "#e9b872", "#f3e3c8", "#e0cca8", {wins: [1.3], i: {t: "Nhà dân. Chưa có ai ra mở cửa."}, name: "Nhà dân"}),
     B(23, 14, 4, 4, 1.8, "#a98fd0", "#efe6f7", "#dccfe9", {wins: [1.3], i: {t: "Nhà dân. Đèn sáng khi trời tối."}, name: "Nhà dân"}),
     /* Cây Ngôn */
-    {k: "t", big: true, x: 14, y: 15, w: 2, h: 2, hgt: 3.6, solid: true, name: "Cây Ngôn", i: {t: "Cây Ngôn (言の木). Lá kotodama sẽ mọc ở đây khi bạn học từ mới (Mốc 4)."}},
+    {k: "t", big: true, x: 14, y: 15, w: 2, h: 2, hgt: 3.6, solid: true, name: "Cây Ngôn", i: {act: "tree", t: "Cây Ngôn (言の木): mỗi chiếc lá là một từ bạn đã trả lời đúng trong app."}},
     {k: "f", x: 11, y: 17, w: 2, h: 1, hgt: 0.5, col: ["#c99a6a", "#a97c4e", "#8f6840"], solid: true, emoji: "", name: "Ghế đá", i: {t: "Ghế đá dưới Cây Ngôn."}},
     {k: "f", x: 17, y: 17, w: 2, h: 1, hgt: 0.5, col: ["#c99a6a", "#a97c4e", "#8f6840"], solid: true, name: "Ghế đá", i: {t: "Ghế đá dưới Cây Ngôn."}},
     {k: "f", x: 9, y: 8, w: 1, h: 1, hgt: 0.9, col: ["#e06a6a", "#c85555", "#b04848"], solid: true, emoji: "📮", name: "Hòm thư", i: {v: "w-posuto"}},
