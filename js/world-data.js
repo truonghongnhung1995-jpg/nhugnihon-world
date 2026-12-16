@@ -39,6 +39,9 @@ JP.worldData = (() => {
     {k: "t", x: 1, y: 2}, {k: "t", x: 3, y: 1}, {k: "t", x: 9, y: 2}, {k: "t", x: 20, y: 2}, {k: "t", x: 26, y: 2}, {k: "t", x: 1, y: 12}, {k: "t", x: 1, y: 19},
     {k: "t", x: 9, y: 15}, {k: "t", x: 9, y: 19}, {k: "t", x: 21, y: 14}, {k: "t", x: 21, y: 19}, {k: "t", x: 28, y: 19}, {k: "t", x: 12, y: 1}, {k: "t", x: 16, y: 1},
     {k: "d", x: 5, y: 12, emoji: "🌸"}, {k: "d", x: 4, y: 13, emoji: "🌷"}, {k: "d", x: 13, y: 12, emoji: "🌼"}, {k: "d", x: 22, y: 12, emoji: "🌸"}, {k: "d", x: 9, y: 13, emoji: "🌼"},
+    /* NPC tập 1 */
+    {k: "n", npc: "mio", x: 17, y: 14, name: "Mio", i: {npc: "mio"}},
+    {k: "n", npc: "hanae", x: 13, y: 9, name: "Bà Hanae", i: {npc: "hanae"}},
     /* cổng ra khu vực */
     {k: "f", x: 28, y: 9, w: 1, h: 1, hgt: 1.8, col: ["#c9a06c", "#a98050", "#8f6a40"], solid: true, name: "Cột cổng"},
     {k: "f", x: 28, y: 12, w: 1, h: 1, hgt: 1.8, col: ["#c9a06c", "#a98050", "#8f6a40"], solid: true, name: "Cột cổng"}
@@ -62,7 +65,7 @@ JP.worldData = (() => {
     F(4, 1, 3, 1, 1.6, ["#c99a6a", "#a97c4e", "#8f6840"], "Kệ sách", {emoji: "📚", i: {v: "w-hon"}}),
     F(8, 1, 1, 1, 1.0, ["#d6c36a", "#b8a550", "#9e8c40"], "Móc chìa khóa", {emoji: "🔑", i: {v: "n5-kagi", t: "Chìa khóa tiệm treo ở đây."}}),
     F(6, 3, 5, 1, 1.0, ["#e9c98e", "#c9a76a", "#b09056"], "Quầy tiệm", {emoji: "🏪", i: {v: "n5-mise", t: "Quầy tiệm thư của Mochi."}}),
-    F(1, 5, 2, 2, 0.8, ["#c99a6a", "#a97c4e", "#8f6840"], "Bàn viết", {emoji: "✉", i: {v: "n5-tegami", t: "Có một lá thư chưa ghi địa chỉ nằm trên bàn. (Tập 1 bắt đầu từ đây ở Mốc 3.)"}}),
+    F(1, 5, 2, 2, 0.8, ["#c99a6a", "#a97c4e", "#8f6840"], "Bàn viết", {emoji: "✉", i: {v: "n5-tegami", act: "letter", t: "Một lá thư không ghi địa chỉ, chỉ có một cánh hoa anh đào ép bên trong."}}),
     F(8, 6, 2, 2, 0.8, ["#e0b78a", "#c09866", "#a98456"], "Bàn ăn", {emoji: "🍵", i: {v: "w-ocha"}}),
     F(10, 1, 1, 1, 1.3, ["#9ad0a0", "#7bb585", "#68a072"], "Cây cảnh", {emoji: "🪴", i: {v: "w-hana"}}),
     F(11, 5, 1, 1, 1.4, ["#ffe27a", "#e6c85e", "#cdb050"], "Đèn", {emoji: "💡", i: {v: "n5x-196", t: "Đèn bàn (でんき)."}}),
@@ -82,6 +85,7 @@ JP.worldData = (() => {
     F(2, 4, 3, 1, 1.0, ["#f6a8a8", "#d98a8a", "#c27676"], "Kệ đồ ăn vặt", {emoji: "🍬", i: {t: "Kệ đồ ăn vặt."}}),
     F(7, 4, 3, 1, 1.0, ["#a8d0f6", "#8ab4da", "#769fc4"], "Kệ đồ uống", {emoji: "🧃", i: {v: "w-ocha", t: "Trà (おちゃ)."}}),
     F(10, 6, 3, 1, 1.0, ["#ecd9a8", "#cdb886", "#b6a272"], "Quầy tính tiền", {emoji: "💴", i: {v: "n5-okane", t: "Quầy tính tiền: おかね (tiền), いくらですか (bao nhiêu tiền)."}}),
+    {k: "n", npc: "kenta", x: 11, y: 7, name: "Kenta", i: {npc: "kenta"}},
     {k: "d", x: 1, y: 7, emoji: "🛒"}
   ];
   const konPortals = [{x: 6, y: 8, to: "street", tx: 20.5, ty: 10.2}];

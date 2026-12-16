@@ -677,7 +677,7 @@ details.stage[open] > summary { margin-bottom: 8px; }
 #qz:not(:empty) { margin-top: 12px; }
 
 /* ---------- Thi thu, goi y, phan tich (1.14.0) ---------- */
-@media (max-width: 899px) { .nav { grid-template-columns: repeat(5, 1fr); } .nav a.d-only { display: none; } }
+@media (max-width: 899px) { .nav { grid-template-columns: repeat(6, 1fr); } .nav a.d-only { display: none; } }
 @media (min-width: 900px) { .nav a.m-only { display: none; } }
 button.card.sk-row { width: 100%; text-align: left; cursor: pointer; font: inherit; }
 .ex-head { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; background: var(--bg); }

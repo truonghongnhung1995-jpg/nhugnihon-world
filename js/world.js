@@ -23,12 +23,12 @@ JP.world = (() => {
     const st = {scene: null, x: 0, y: 0, face: 1, walk: 0, moving: false, time: 0, tod: opts.tod != null ? opts.tod : todOf(new Date().getHours()), auto: opts.auto !== false, fade: 0, fadeDir: 0, pending: null};
     let S = null, N = 0, M = 0, objs = [], solid = null, portals = [], msgFlag = null, cd = 0;
     let camX = 0, camY = 0, w = 0, h = 0, dpr = 1, raf = 0, last = 0, alive = true, zoom = 1, near = null, wantAct = false;
-    const keys = {}, joy = {x: 0, y: 0}, hooks = {onNear: opts.onNear, onScene: opts.onScene, onMsg: opts.onMsg, onAct: opts.onAct};
+    const keys = {}, joy = {x: 0, y: 0}, hooks = {marker: opts.marker, onNear: opts.onNear, onScene: opts.onScene, onMsg: opts.onMsg, onAct: opts.onAct};
 
     function load(id, x, y) {
       S = JP.worldData.scenes[id]; st.scene = id; N = S.rows.length; M = S.rows[0].length;
       objs = S.objs.map(o => Object.assign({w: 1, h: 1, hgt: 0, solid: false}, o));
-      objs.forEach(o => { if (o.k === "t") { o.hgt = o.hgt || 1.2; o.solid = true; if (!o.big) { o.w = 1; o.h = 1; } } if (o.k === "b" || o.k === "wall") o.solid = true; if (o.k === "l") { o.solid = true; o.hgt = 2; } });
+      objs.forEach(o => { if (o.k === "t") { o.hgt = o.hgt || 1.2; o.solid = true; if (!o.big) { o.w = 1; o.h = 1; } } if (o.k === "b" || o.k === "wall" || o.k === "n") o.solid = true; if (o.k === "l") { o.solid = true; o.hgt = 2; } });
       solid = Array.from({length: N}, () => new Uint8Array(M));
       for (let yy = 0; yy < N; yy++) for (let xx = 0; xx < M; xx++) if (S.rows[yy][xx] in SOLID_GROUND) solid[yy][xx] = 1;
       objs.forEach(o => { if (o.solid && o.k !== "l") for (let yy = o.y; yy < o.y + o.h; yy++) for (let xx = o.x; xx < o.x + o.w; xx++) if (solid[yy] && xx < M) solid[yy][xx] = 1; });
@@ -59,7 +59,7 @@ JP.world = (() => {
         else if (st.fadeDir < 0 && st.fade <= 0) { st.fade = 0; st.fadeDir = 0; }
         return;
       }
-      const [ix, iy] = input();
+      const [ix, iy] = st.frozen ? [0, 0] : input();
       let vx = ix + iy, vy = iy - ix; const l = Math.hypot(vx, vy);
       st.moving = l > 0.08;
       if (st.moving) {
@@ -154,6 +154,21 @@ JP.world = (() => {
       ctx.fillStyle = "#5a5560"; ctx.fillRect(sx - 2, sy - 62, 4, 64); ctx.fillStyle = night() ? "#fff1b0" : "#e8e0c0"; ctx.beginPath(); ctx.arc(sx, sy - 66, 6, 0, 7); ctx.fill();
       if (night()) glow(sx, sy - 66, 72, "255,225,140", 0.55);
     }
+    function npc(o) {
+      const L = (JP.story && JP.story.NPC[o.npc] || {look: {hair: "#444", cloth: "#888", skin: "#fdd", h: 28}}).look;
+      const [sx, sy] = P(o.x + .5, o.y + .5, 0), b = Math.sin(st.time * 2 + o.x) * 1;
+      ctx.save(); ctx.translate(sx, sy);
+      ctx.fillStyle = "rgba(0,0,0,.18)"; ctx.beginPath(); ctx.ellipse(0, 2, 12, 5, 0, 0, 7); ctx.fill();
+      ctx.translate(0, -b);
+      ctx.fillStyle = L.cloth; ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(-7, -L.h * .62); ctx.lineTo(7, -L.h * .62); ctx.lineTo(10, 0); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = L.skin; ctx.beginPath(); ctx.arc(0, -L.h * .8, 9, 0, 7); ctx.fill();
+      ctx.fillStyle = L.hair; ctx.beginPath(); ctx.arc(0, -L.h * .86, 9.6, Math.PI, 0); ctx.fill();
+      if (L.bun) { ctx.beginPath(); ctx.arc(0, -L.h * .8 - 12, 5, 0, 7); ctx.fill(); }
+      if (L.cap) { ctx.fillStyle = L.cap; ctx.beginPath(); ctx.arc(0, -L.h * .86, 9.8, Math.PI, 0); ctx.fill(); ctx.fillRect(0, -L.h * .86 - 1, 12, 3); }
+      ctx.fillStyle = "#3a2430"; ctx.beginPath(); ctx.arc(-3.2, -L.h * .79, 1.3, 0, 7); ctx.arc(3.2, -L.h * .79, 1.3, 0, 7); ctx.fill();
+      if (hooks.marker && hooks.marker(o.npc)) { const yy = -L.h - 22 + Math.sin(st.time * 5) * 3; ctx.fillStyle = "#ffd44d"; ctx.beginPath(); ctx.arc(0, yy, 9, 0, 7); ctx.fill(); ctx.fillStyle = "#5a3a40"; ctx.font = "bold 13px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("!", 0, yy + 1); }
+      ctx.restore();
+    }
     function deco(o) { const [sx, sy] = P(o.x + .5, o.y + .5, 0); ctx.font = "18px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(o.emoji, sx, sy - 4); }
     function mochi() {
       const [sx, sy] = proj(st.x, st.y);
@@ -204,7 +219,7 @@ JP.world = (() => {
         const r = rect(o);
         const occl = o.hgt > 1.3 && (o.k === "b" || o.k === "t" || o.k === "f") && st.x < r.x + r.w && st.y < r.y + r.h && st.x > r.x - 3 && st.y > r.y - 3;
         ctx.globalAlpha = occl ? 0.42 : 1;
-        if (o.k === "b") building(o); else if (o.k === "wall") wall(o); else if (o.k === "t") tree(o); else if (o.k === "f") furniture(o); else if (o.k === "l") lamp(o); else if (o.k === "d") deco(o);
+        if (o.k === "b") building(o); else if (o.k === "wall") wall(o); else if (o.k === "t") tree(o); else if (o.k === "f") furniture(o); else if (o.k === "l") lamp(o); else if (o.k === "d") deco(o); else if (o.k === "n") npc(o);
         ctx.globalAlpha = 1;
       }
       if (near) { const [sx, sy] = P(near.x + near.w / 2, near.y + near.h / 2, near.hgt + 0.4); ctx.fillStyle = "rgba(255,255,255,.95)"; ctx.beginPath(); ctx.arc(sx, sy - 14 + Math.sin(st.time * 5) * 2, 8, 0, 7); ctx.fill(); ctx.fillStyle = "#5a3a40"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("E", sx, sy - 14 + Math.sin(st.time * 5) * 2); }

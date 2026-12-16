@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.0.0-world.4 (Mốc 3)
+3 NPC, hội thoại rẽ nhánh, nhật ký nhiệm vụ, tập 1 "Lá thư không có địa chỉ", kotodama đầu tiên; sửa thanh điều hướng di động 6 mục.
+
 ## 2.0.0-world.3 (Mốc 2)
 Khu mẫu Sakura-machi: phố, nhà–tiệm Mochi, Konbini, quảng trường Cây Ngôn, cổng ra; chạm vật hiện từ vựng; mở app vào thẳng thế giới.
 

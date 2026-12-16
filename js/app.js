@@ -19,7 +19,7 @@
     forest: ["js/piggy.js", "data/forest.js", "js/platformer.js", "js/quest.js", "js/learn.js", "js/area.js", "js/forest.js", "js/forest-art.js", "js/forest-fx.js", "js/forest-audio.js", "js/area-view.js", "js/forest-view.js"],
     island: ["js/piggy.js", "data/island.js", "js/platformer.js", "js/quest.js", "js/learn.js", "js/area.js", "js/water.js", "js/kana-path.js", "js/island.js", "js/forest-art.js", "js/island-art.js", "js/forest-fx.js", "js/forest-audio.js", "js/area-view.js", "js/island-view.js"],
     mountain: ["js/piggy.js", "data/mountain.js", "js/platformer.js", "js/quest.js", "js/learn.js", "js/area.js", "js/water.js", "js/kanji-learn.js", "js/climb.js", "js/mountain.js", "js/forest-art.js", "js/mountain-art.js", "js/forest-fx.js", "js/forest-audio.js", "js/area-view.js", "js/mountain-view.js"],
-    world: ["js/world-data.js", "js/world.js", "js/world-view.js"]};
+    world: ["js/world-data.js", "js/world-story.js", "js/world.js", "js/world-view.js"]};
   const script = src => new Promise((resolve, reject) => { const s = document.createElement("script"); s.src = src; s.onload = resolve; s.onerror = () => { s.remove(); reject(new Error(src)); }; document.body.appendChild(s); });
   Object.entries(LAZY).forEach(([name, files]) => {
     const loader = async (root, id) => {

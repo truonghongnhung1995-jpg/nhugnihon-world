@@ -23,8 +23,15 @@ Bản fork của Nhugnihon 1.27.1 (bản cũ giữ nguyên): thế giới sống
 - Cổng đông của phố hiện thông báo "sẽ mở ở phiên bản sau". Nhà Bà Hanae khóa (mở ở tập 1).
 - Triển khai: Day-len-GitHub.bat (đẩy kho nhugnihon-world, link https://truonghongnhung1995-jpg.github.io/nhugnihon-world/ ), đọc nihongo-world-latest.zip cạnh nó, ghi log-day-len.txt.
 
+## Đã xong (Mốc 3 – NPC, hội thoại, nhật ký, tập 1; test t/w3.py OK)
+- `js/world-story.js`: NPC Mio (quảng trường, (17,14)), Kenta (Konbini), Bà Hanae (trước nhà, (13,9)); cây hội thoại rẽ nhánh `tree(id, tod)`; trạng thái `worldQuest` {letter,mio,kenta,done,kotodama[]}; dấu "!" trên đầu NPC cần gặp.
+- Chuỗi tập 1: nhặt thư (bàn viết trong tiệm) → Mio → Kenta (mua trà: おちゃを ください / いくらですか / はい、どうぞ) → Bà Hanae (おちゃを どうぞ, てがみです, どういたしまして) → kotodama đầu tiên 「ありがとう」.
+- Lời chào của Mio theo giờ trong ngày (おはよう/こんにちは/こんばんは): chọn sai thì báo lý do.
+- Mỗi lựa chọn có id từ → ghi `JP.GC.record(id, ok, "use", "world", "recog", đã-xem-nghĩa, m)`; đi bộ, chạm vật không ghi.
+- UI: thẻ hội thoại (Xem nghĩa = tính là có gợi ý), nút 📖 nhật ký (4 bước + kotodama).
+- CẦN người rành tiếng Nhật rà soát toàn bộ câu trong world-story.js (đặc biệt: ことのはを あげる, さくらの きが あるよ, いって きます).
+
 ## Chưa làm
-- Mốc 3: 3 NPC, hội thoại rẽ nhánh, nhật ký nhiệm vụ, tập 1, kotodama đầu tiên.
 - Mốc 4: Language Magic, Cây Ngôn từ dữ liệu thật, bằng chứng học, test + báo cáo 11 mục.
 - Thêm route `world` vào js/app.js (MOBILE, TITLE, LAZY, mảng tên route) + lối vào từ Trò chơi; thêm file mới vào sw.js APP_FILES.
 
