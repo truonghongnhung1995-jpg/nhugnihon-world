@@ -15,8 +15,15 @@ Bản fork của Nhugnihon 1.27.1 (bản cũ giữ nguyên): thế giới sống
 - Đã nối app.js (MOBILE/NAV/TITLE/LAZY/mảng route), lối vào ở Trò chơi, sw.js (w0.2.0), JP.VERSION 2.0.0-world.2, CSS cuối games.css. Test: t/w1.py.
 - Chưa test: cảm ứng thật trên điện thoại, hiệu năng máy yếu.
 
+## Đã xong (Mốc 2 – khu mẫu, test headless t/w2.py OK)
+- `js/world-data.js`: 3 cảnh (street Sakura-machi 30x22, home nhà–tiệm Mochi, konbini), vật thể, cửa (portals), vật chạm được `i:{v:id từ vựng, t:văn bản}`.
+- `js/world.js` viết lại: nhiều cảnh, khối nhiều ô, sắp xếp độ sâu theo topo, cửa chuyển cảnh có mờ, chạm vật bằng E/Space/Enter hoặc nút E, vật che Mochi thì mờ, đèn đường/cửa sổ lúc tối.
+- `js/world-view.js`: thẻ từ vựng (từ thật từ JP.C.vocab + nút nghe), menu ☰ sang phần học cũ, lưu {scene,x,y,tod,auto}.
+- Mở app vào thẳng #world (app.js mặc định "world", index.html có mục Thế giới, ẩn thanh điều hướng khi chơi).
+- Cổng đông của phố hiện thông báo "sẽ mở ở phiên bản sau". Nhà Bà Hanae khóa (mở ở tập 1).
+- Triển khai: Day-len-GitHub.bat (đẩy kho nhugnihon-world, link https://truonghongnhung1995-jpg.github.io/nhugnihon-world/ ), đọc nihongo-world-latest.zip cạnh nó, ghi log-day-len.txt.
+
 ## Chưa làm
-- Mốc 2: khu mẫu (phố, nhà–tiệm Mochi có nội thất, Konbini, quảng trường Cây Ngôn, lối ra).
 - Mốc 3: 3 NPC, hội thoại rẽ nhánh, nhật ký nhiệm vụ, tập 1, kotodama đầu tiên.
 - Mốc 4: Language Magic, Cây Ngôn từ dữ liệu thật, bằng chứng học, test + báo cáo 11 mục.
 - Thêm route `world` vào js/app.js (MOBILE, TITLE, LAZY, mảng tên route) + lối vào từ Trò chơi; thêm file mới vào sw.js APP_FILES.

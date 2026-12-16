@@ -1,8 +1,8 @@
 /* Khởi động app: định tuyến theo hash, giao diện sáng/tối, trạng thái mạng, service worker (offline). */
 (() => {
   const u = JP.u, S = JP.S;
-  const MOBILE = {home: "home", study: "study", path: "study", lesson: "study", kana: "study", vocab: "study", word: "study", topic: "study", coach: "home", memory: "ontap", lab: "practice", challenge: "practice", adventure: "practice", cafe: "practice", detective: "practice", bubble: "practice", town: "practice", forest: "practice", island: "practice", mountain: "practice", world: "practice", map: "me", search: "study", practice: "practice", games: "practice", read: "practice", listen: "practice", talk: "practice", exam: "practice", drill: "practice", compose: "practice", shadow: "practice", ontap: "ontap", review: "ontap", mistakes: "ontap", me: "me", profile: "me", tutor: "me"};
-  const NAV = {study: "path", ontap: "ontap", me: "profile", shadow: "practice", exam: "practice", drill: "practice", compose: "practice", search: "vocab", read: "practice", listen: "practice", talk: "practice", mistakes: "ontap", word: "vocab", topic: "vocab", coach: "home", memory: "ontap", lab: "practice", challenge: "practice", adventure: "practice", cafe: "practice", detective: "practice", bubble: "practice", town: "practice", forest: "practice", island: "practice", mountain: "practice", world: "practice", map: "profile", home: "home", path: "path", lesson: "path", review: "ontap", kana: "path", vocab: "vocab", practice: "practice", games: "practice", tutor: "tutor", profile: "profile"};
+  const MOBILE = {home: "home", study: "study", path: "study", lesson: "study", kana: "study", vocab: "study", word: "study", topic: "study", coach: "home", memory: "ontap", lab: "practice", challenge: "practice", adventure: "practice", cafe: "practice", detective: "practice", bubble: "practice", town: "practice", forest: "practice", island: "practice", mountain: "practice", world: "world", map: "me", search: "study", practice: "practice", games: "practice", read: "practice", listen: "practice", talk: "practice", exam: "practice", drill: "practice", compose: "practice", shadow: "practice", ontap: "ontap", review: "ontap", mistakes: "ontap", me: "me", profile: "me", tutor: "me"};
+  const NAV = {study: "path", ontap: "ontap", me: "profile", shadow: "practice", exam: "practice", drill: "practice", compose: "practice", search: "vocab", read: "practice", listen: "practice", talk: "practice", mistakes: "ontap", word: "vocab", topic: "vocab", coach: "home", memory: "ontap", lab: "practice", challenge: "practice", adventure: "practice", cafe: "practice", detective: "practice", bubble: "practice", town: "practice", forest: "practice", island: "practice", mountain: "practice", world: "world", map: "profile", home: "home", path: "path", lesson: "path", review: "ontap", kana: "path", vocab: "vocab", practice: "practice", games: "practice", tutor: "tutor", profile: "profile"};
   const TITLE = {study: "Học", ontap: "Ôn tập", me: "Tôi", shadow: "Shadowing", exam: "Thi thử", drill: "Chia từ", compose: "Dịch và viết", search: "Tra cứu", read: "Đọc hiểu", listen: "Luyện nghe", talk: "Hội thoại", mistakes: "Lỗi sai", word: "Chi tiết từ", topic: "Chủ đề từ vựng", coach: "Kế hoạch hôm nay", memory: "Memory Lab", lab: "Sentence Lab", challenge: "Nhiệm vụ thực tế", adventure: "Piggy Adventure", cafe: "Piggy Café", detective: "Piggy Detective", bubble: "Kana Bubble", town: "Khu phố nhỏ", forest: "Hiragana Forest", island: "Katakana Island", mountain: "Kanji Mountain", world: "Sakura-machi", map: "Bản đồ kiến thức", home: "Trang chủ", path: "Lộ trình", lesson: "Bài học", review: "Ôn tập", kana: "Bảng chữ", vocab: "Từ vựng", practice: "Luyện tập", games: "Trò chơi", tutor: "Gia sư AI", profile: "Hồ sơ"};
 
   /* ----- Giao diện sáng/tối ----- */
@@ -19,14 +19,14 @@
     forest: ["js/piggy.js", "data/forest.js", "js/platformer.js", "js/quest.js", "js/learn.js", "js/area.js", "js/forest.js", "js/forest-art.js", "js/forest-fx.js", "js/forest-audio.js", "js/area-view.js", "js/forest-view.js"],
     island: ["js/piggy.js", "data/island.js", "js/platformer.js", "js/quest.js", "js/learn.js", "js/area.js", "js/water.js", "js/kana-path.js", "js/island.js", "js/forest-art.js", "js/island-art.js", "js/forest-fx.js", "js/forest-audio.js", "js/area-view.js", "js/island-view.js"],
     mountain: ["js/piggy.js", "data/mountain.js", "js/platformer.js", "js/quest.js", "js/learn.js", "js/area.js", "js/water.js", "js/kanji-learn.js", "js/climb.js", "js/mountain.js", "js/forest-art.js", "js/mountain-art.js", "js/forest-fx.js", "js/forest-audio.js", "js/area-view.js", "js/mountain-view.js"],
-    world: ["js/world.js", "js/world-view.js"]};
+    world: ["js/world-data.js", "js/world.js", "js/world-view.js"]};
   const script = src => new Promise((resolve, reject) => { const s = document.createElement("script"); s.src = src; s.onload = resolve; s.onerror = () => { s.remove(); reject(new Error(src)); }; document.body.appendChild(s); });
   Object.entries(LAZY).forEach(([name, files]) => {
     const loader = async (root, id) => {
       root.innerHTML = `<p class="muted">Đang tải trò chơi…</p>`;
       try { for (const f of files) if (!document.querySelector(`script[src="${f}"]`)) await script(f); }
       catch (e) { root.innerHTML = `<div class="card"><p>Không tải được trò chơi. Hãy kiểm tra mạng rồi thử lại.</p><a class="btn" href="#games">Về trò chơi</a></div>`; return; }
-      if (location.hash.replace(/^#\/?/, "").split("/")[0] === name && JP.views[name] !== loader) JP.views[name](root, id);
+      if ((location.hash.replace(/^#\/?/, "") || "world").split("/")[0] === name && JP.views[name] !== loader) JP.views[name](root, id);
     };
     JP.views[name] = loader;
   });
@@ -34,7 +34,7 @@
   /* ----- Định tuyến ----- */
   function route() {
     const view = u.$("#view");
-    const [name, a, b] = (location.hash.replace(/^#\/?/, "") || "home").split("/").map(decodeURIComponent);
+    const [name, a, b] = (location.hash.replace(/^#\/?/, "") || "world").split("/").map(decodeURIComponent);
     const key = JP.views[name] && TITLE[name] ? name : "home";
     JP.ui.close();
     if (JP.games) JP.games.stop();

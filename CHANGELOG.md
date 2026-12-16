@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.0.0-world.3 (Mốc 2)
+Khu mẫu Sakura-machi: phố, nhà–tiệm Mochi, Konbini, quảng trường Cây Ngôn, cổng ra; chạm vật hiện từ vựng; mở app vào thẳng thế giới.
+
 ## 2.0.0-world.2 (Mốc 1)
 Engine isometric, đi bộ, camera, ngày/đêm, lưu vị trí; route `world`. Bản đồ mới là bản thử.
 
