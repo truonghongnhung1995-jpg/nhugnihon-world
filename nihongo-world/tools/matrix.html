@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><title>Ma trận giáo trình N5</title></head><body><pre id="out">Đang tạo…</pre><div id="toast" hidden></div>
+<script>
+/* Xuất ma trận rà soát từng mục kiến thức (CSV). Không đụng dữ liệu người học. */
+const mem = new Map();
+Object.defineProperty(window, "localStorage", {value: {getItem: k => mem.has(k) ? mem.get(k) : null, setItem: (k, v) => mem.set(k, String(v)), removeItem: k => mem.delete(k)}});
+(async () => {
+  const load = src => new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error(src)); document.body.appendChild(s); });
+  const index = await (await fetch("../index.html")).text();
+  window.JP = {views: {}};
+  for (const f of [...index.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]).filter(f => f !== "js/app.js")) await load("../" + f);
+  JP.S.storageOk = false;
+  const C = JP.C, u = JP.u;
+  const lessons = C.lessonOrder.map(id => C.lessons[id]).filter(Boolean);
+  const first = fn => { const map = {}; lessons.forEach(L => fn(L).forEach(id => { if (!map[id]) map[id] = L; })); return map; };
+  const inW = first(L => C.lessonWords(L)), inK = first(L => C.lessonKanji(L).map(k => k.id)), inG = first(L => C.lessonGrammar(L).map(g => g.id));
+  const rows = [["loai", "ma", "muc", "cap_do", "bai_dau_tien", "chu_de", "dieu_kien", "nguon", "trang_thai_ra_soat", "phien_ban_noi_dung", "phan_loai", "muc_tieu", "ky_nang", "bai_luyen"]];
+  const PRE = {bai_doc: "read:", bai_nghe: "listen:", hoi_thoai: "talk:"};
+  const version = (type, id) => { const v = JP.data.contentVersions[(PRE[type] || "") + id]; return v ? v[0] + " (" + v[1] + ")" : ""; };
+  const kind = (type, id) => type === "tu_vung" ? JP.topics.CLASS[JP.topics.classify(C.vocab[id])] : type === "kanji" || type === "ngu_phap" ? "Cốt lõi N5 (trong bài)" : type === "cau_thi" ? "Đánh giá" : "Luyện kỹ năng";
+  const META = {tu_vung: ["Nhớ nghĩa, cách đọc, dùng trong câu", "đọc, nghe, tự nhớ, vận dụng", "bài học, chủ đề, ôn SRS, Memory Lab"], kanji: ["Nhận chữ, nghĩa, đọc trong từ, viết", "đọc, viết", "bài học, luyện viết, Memory Lab"], ngu_phap: ["Hiểu và dùng mẫu câu", "đọc, viết", "câu hỏi ngữ pháp, Sentence Lab (một phần mẫu), thi thử"],
+    bai_doc: ["Đọc hiểu", "đọc", "câu hỏi có dẫn chứng"], bai_nghe: ["Nghe hiểu", "nghe", "câu hỏi, chép chính tả"], chia_dong_tu: ["Chia đúng dạng", "viết", "Chia từ"], chia_tinh_tu: ["Chia đúng dạng", "viết", "Chia từ"], hoi_thoai: ["Phản xạ tình huống", "nghe, nói", "đóng vai, shadowing"], cau_thi: ["Kiểm tra", "đọc, nghe", "thi thử"]};
+  const add = (type, id, name, level, L, source) => rows.push([type, id, name, level, L ? L.id : "", L ? L.title : type === "cau_thi" ? "đề thi thử" : "chưa gắn bài", L && L.prereq ? L.prereq.join(" ") : "", source, "chưa được người bản ngữ rà soát", version(type, id), kind(type, id), ...META[type]]);
+  const topicOf = w => { const t = JP.topics.list.find(x => x.id === JP.topics.of[w.id]); return t && {id: t.id, title: "Chủ đề: " + t.title, prereq: [t.lesson]}; };
+  C.vocabList.forEach(w => add("tu_vung", w.id, w.jp + " (" + w.reading + ")", w.level, inW[w.id] || topicOf(w), w.id.startsWith("n5x-") ? "danh sách N5 cộng đồng (J. Waller, CC BY, gián tiếp); cách đọc khớp JMdict; nghĩa và ví dụ soạn cho app" : "soạn cho app; cách đọc đối chiếu JMdict ở bản 1.5.0, còn mục chưa khớp"));
+  C.kanjiList.forEach(k => add("kanji", k.id, k.ch, "N5 (tham khảo)", inK[k.id], "soạn cho app; nét: KanjiVG; đối chiếu KANJIDIC2 ở bản 1.5.0"));
+  C.grammarList.forEach(g => add("ngu_phap", g.id, u.plain(g.title), "N5 (tham khảo)", inG[g.id], "soạn cho app"));
+  JP.skills.readings().forEach(r => add("bai_doc", r.id, r.title, "N5 (tham khảo)", C.lessons[r.lesson], "soạn cho app"));
+  JP.data.listening.forEach(t => add("bai_nghe", t.id, t.title, "N5 (tham khảo)", C.lessons[t.lesson], "soạn cho app"));
+  JP.data.verbs.forEach(v => add("chia_dong_tu", "v-" + v[0], v[0], "N5 (tham khảo)", null, "soạn cho app"));
+  JP.data.adjectives.forEach(a => add("chia_tinh_tu", "a-" + a[0], a[0], "N5 (tham khảo)", null, "soạn cho app"));
+  JP.data.talks.forEach(t => add("hoi_thoai", t.id, t.title, "N5 (tham khảo)", C.lessons[t.lesson], "soạn cho app"));
+  JP.data.cloze.forEach((x, i) => add("cau_thi", "cloze:" + i, x[0], "N5 (tham khảo)", null, "soạn cho app"));
+  Object.entries(JP.data.examItems).forEach(([k, list]) => list.forEach((x, i) => add("cau_thi", "exn:" + k + "-" + i, k === "text" || k === "info" ? x[0].slice(0, 40) : k === "order" ? [x[0], ...x[1], x[2]].join(" ") : x[0], "N5 (tham khảo)", null, "soạn cho app")));
+  const esc = v => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v == null ? "" : v);
+  document.getElementById("out").textContent = rows.map(r => r.map(esc).join(",")).join("\n");
+})().catch(e => { document.getElementById("out").textContent = "LOI " + e.message; });
+</script></body></html>

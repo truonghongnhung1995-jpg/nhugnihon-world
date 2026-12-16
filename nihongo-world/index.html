@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<!-- Chính sách bảo mật nội dung: chỉ chạy mã của app; ngoài ra chỉ mở cho thư viện và máy chủ đăng nhập, đồng bộ của Firebase/Google. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://*.googleapis.com https://www.gstatic.com; frame-src https://*.firebaseapp.com https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nhugnihon World</title>
+<meta name="description" content="Học tiếng Nhật miễn phí cho người Việt: từ bảng chữ cái đến JLPT, dùng được offline.">
+<meta name="theme-color" content="#fff8ef">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/games.css">
+</head>
+<body>
+<a class="skip" href="#view">Bỏ qua điều hướng</a>
+<div class="app">
+  <aside class="side">
+    <a class="brand" href="#home"><span class="brand-mark" aria-hidden="true"><img src="icons/icon-192.png" alt="" width="40" height="40"></span><span>Nhugnihon<br><small>Học tiếng Nhật</small></span></a>
+    <nav class="nav" aria-label="Điều hướng chính">
+      <a href="#home" data-nav="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Trang chủ</span></a>
+      <a href="#study" data-nav="study" class="m-only"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5 12 4l9 4.5-9 4.5zM7 11v5c0 1.5 2.2 3 5 3s5-1.5 5-3v-5"/></svg><span>Học</span></a>
+      <a href="#path" data-nav="path" class="d-only"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20c0-4 3-5 7-5s5-3 5-6M5 20h0M17 4v5M15 6.5h4"/><circle cx="5" cy="20" r="1.6"/><circle cx="17" cy="9" r="1.6"/></svg><span>Lộ trình</span></a>
+      <a href="#vocab" data-nav="vocab" class="d-only"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"/></svg><span>Từ vựng</span></a>
+      <a href="#practice" data-nav="practice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17.5 14.5 7l2.5 2.5L6.5 20H4zM16 5.5l1.5-1.5L20 6.5 18.5 8"/></svg><span>Luyện tập</span></a>
+      <a href="#ontap" data-nav="ontap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4M12 8v4l3 2"/></svg><span>Ôn tập</span></a>
+      <a href="#tutor" data-nav="tutor" class="d-only"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-4 3v-3H6a2 2 0 0 1-2-2z"/><path d="M9 10h.01M12 10h.01M15 10h.01"/></svg><span>Gia sư AI</span></a>
+      <a href="#me" data-nav="me" class="m-only"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="10" r="2.8"/><path d="M6.8 18c1-2.4 2.9-3.6 5.2-3.6s4.2 1.2 5.2 3.6"/></svg><span>Tôi</span></a>
+      <a href="#profile" data-nav="profile" class="d-only"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></svg><span>Hồ sơ</span></a>
+    </nav>
+    <span id="netBadge" class="net-badge on" role="status">Online</span>
+  </aside>
+  <main id="view" class="view" tabindex="-1">
+    <noscript><div class="card">Ứng dụng cần bật JavaScript để chạy.</div></noscript>
+    <div class="loading" aria-live="polite">Đang tải…</div>
+  </main>
+</div>
+<div id="updateBar" class="update-bar" hidden role="status"><span>Đã có phiên bản mới của app.</span><button class="btn primary small" id="updateBtn">Cập nhật ngay</button><button class="btn ghost small" id="updateLater">Để sau</button></div>
+<div id="sheet" class="sheet" hidden></div>
+<div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
+
+<script src="js/world-iso.js"></script>
+<script src="js/core.js"></script>
+<script src="data/kana.js"></script>
+<script src="data/vocab-kana.js"></script>
+<script src="data/curriculum.js"></script>
+<script src="data/strokes-kana.js"></script>
+<script src="data/strokes-n5.js"></script>
+<script src="data/n5-kanji.js"></script>
+<script src="data/dialogs.js"></script>
+<script src="data/n5-base.js"></script>
+<script src="data/n5-c1.js"></script>
+<script src="data/n5-c2.js"></script>
+<script src="data/n5-c3.js"></script>
+<script src="data/n5-c4.js"></script>
+<script src="data/vocab-extra.js"></script>
+<script src="data/vocab-extra-1.js"></script>
+<script src="data/vocab-extra-2.js"></script>
+<script src="data/vocab-extra-3.js"></script>
+<script src="data/vocab-extra-4.js"></script>
+<script src="data/vocab-extra-5.js"></script>
+<script src="data/vocab-extra-6.js"></script>
+<script src="data/grammar-extra.js"></script>
+<script src="data/tutor-prompts.js"></script>
+<script src="data/packs.js"></script>
+<script src="data/audio-index.js"></script>
+<script src="data/pairs.js"></script>
+<script src="data/vocab-baseline.js"></script>
+<script src="data/vocab-images.js"></script>
+<script src="data/skills-n5.js"></script>
+<script src="data/practice-n5.js"></script>
+<script src="data/skills-n5b.js"></script>
+<script src="data/listening-n5b.js"></script>
+<script src="data/exam-n5.js"></script>
+<script src="data/exam-n5-items.js"></script>
+<script src="data/kanji-radicals.js"></script>
+<script src="data/topics.js"></script>
+<script src="data/sentences.js"></script>
+<script src="data/challenges.js"></script>
+<script src="data/adventure.js"></script>
+<script src="data/piggy.js"></script>
+<script src="data/content-versions.js"></script>
+<script src="js/content.js"></script>
+<script src="js/store.js"></script>
+<script src="js/sync-config.js"></script>
+<script src="js/sync.js"></script>
+<script src="js/exercises.js"></script>
+<script src="js/writing.js"></script>
+<script src="js/validate.js"></script>
+<script src="js/mascot.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/tiles.js"></script>
+<script src="js/views-learn.js"></script>
+<script src="js/views-tools.js"></script>
+<script src="js/mistakes.js"></script>
+<script src="js/views-skills.js"></script>
+<script src="js/views-exam.js"></script>
+<script src="js/views-vocab.js"></script>
+<script src="js/vocab-learn.js"></script>
+<script src="js/views-profile.js"></script>
+<script src="js/games-core.js"></script>
+<script src="js/games.js"></script>
+<script src="js/games-extra.js"></script>
+<script src="js/games-more.js"></script>
+<script src="js/views-more.js"></script>
+<script src="js/topics.js"></script>
+<script src="js/memory.js"></script>
+<script src="js/coach.js"></script>
+<script src="js/lab.js"></script>
+<script src="js/map.js"></script>
+<script src="js/challenge.js"></script>
+<script src="js/links.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><title>Xuất nội dung để rà soát</title></head><body><pre id="out">Đang tạo…</pre><div id="toast" hidden></div>
+<script>
+/* Xuất toàn bộ nội dung tiếng Nhật (JSON) kèm phiên bản từng mục, dùng cho rà soát và kiểm tự động. Không đụng dữ liệu người học. */
+const mem = new Map();
+Object.defineProperty(window, "localStorage", {value: {getItem: k => mem.has(k) ? mem.get(k) : null, setItem: (k, v) => mem.set(k, String(v)), removeItem: k => mem.delete(k)}});
+(async () => {
+  const load = src => new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error(src)); document.body.appendChild(s); });
+  const index = await (await fetch("../index.html")).text();
+  window.JP = {views: {}};
+  for (const f of [...index.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]).filter(f => f !== "js/app.js")) await load("../" + f);
+  JP.S.storageOk = false;
+  const C = JP.C, u = JP.u, rev = x => { let h = 2166136261; const s = JSON.stringify(x); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return "- (" + (h >>> 0).toString(16).padStart(8, "0") + ")"; };
+  const words = C.vocabList.map(w => ({id: w.id, jp: w.jp, reading: w.reading, ro: w.ro, vi: w.vi, pos: w.pos, level: w.level, ex: w.ex.raw || w.ex.jp, exRo: w.ex.ro, exVi: w.ex.vi, rev: JP.topics.rev(w)}));
+  /* Mọi câu tiếng Nhật có furigana, kèm mã mục */
+  const lines = [];
+  const add = (where, text) => { if (text) lines.push({where, text: String(text)}); };
+  C.vocabList.forEach(w => add(w.id, w.ex.raw || w.ex.jp));
+  C.grammarList.forEach(g => { (g.ex || []).forEach((x, i) => add(g.id + " ví dụ " + (i + 1), x.jp)); (g.form || []).forEach(f => add(g.id + " dạng", f)); });
+  C.kanjiList.forEach(k => k.ex.forEach(e => add(k.id, "{" + e.w + ":" + e.r + "}")));
+  JP.skills.readings().forEach(r => add(r.id, r.text));
+  JP.data.listening.forEach(t => (t.lines || []).forEach((l, i) => add(t.id + " " + (i + 1), Array.isArray(l) ? l[1] : l.jp)));
+  JP.data.talks.forEach(t => t.lines.forEach((l, i) => add(t.id + " " + (i + 1), l[1])));
+  const sets = [1, 2, 3, 4, 5].map(s => JP.exam.build(s).map(p => p.map(q => ({src: q.src, item: q.itemId, ask: q.ask, big: q.big || "", sentence: q.sentence || "", opts: q.opts.map(o => o.label), answer: q.opts.findIndex(o => o.val === q.answer)}))));
+  /* Bảng phiên bản mới: mục đổi nội dung tăng số phiên bản, mục mới bắt đầu từ 1 */
+  const old = JP.data.contentVersions || {}, now = JP.topics.catalog();
+  const versions = Object.keys(now).sort().map(id => { const o = old[id]; return JSON.stringify(id) + ":" + JSON.stringify(!o ? [1, now[id]] : o[1] === now[id] ? o : [o[0] + 1, now[id]]); });
+  const versionsFile = "/* Phiên bản từng mục nội dung: {mã: [số phiên bản, mã băm]}. Tạo bằng tools/export.html, không sửa tay.\n   Kết quả rà soát của chuyên gia chỉ còn giá trị khi phiên bản chưa đổi. */\nJP.data.contentVersions = {\n" + versions.join(",\n") + "\n};\n";
+  const review = {grammar: C.grammarList.map(g => ({id: g.id, title: u.plain(g.title), meaning: g.meaning, explain: g.explain, ex: g.ex.map(x => x.jp + " = " + x.vi), quiz: (g.quiz || []).map(q => [q.q, q.show, q.opts.join(" / "), q.opts[q.a]].join(" | "))})),
+    readings: JP.skills.readings().map(r => ({id: r.id, title: r.title, text: r.text, vi: r.vi || "", qs: (r.qs || []).map(q => [].concat(q).join(" | "))})),
+    listening: JP.data.listening.map(t => ({id: t.id, title: t.title, lines: t.lines.map(l => l.slice(1).join(" = ")), qs: t.qs.map(q => q.join(" | "))})),
+    talks: JP.data.talks.map(t => ({id: t.id, title: t.title, lines: t.lines.map(l => l.join(" = ")), qs: (t.qs || []).map(q => [].concat(q).join(" | "))})),
+    cloze: JP.data.cloze, items: JP.data.examItems};
+  /* Phiếu rà soát cho chuyên gia (CSV), xếp theo thứ tự ưu tiên */
+  const rows = [["uu_tien", "loai", "ma", "phien_ban", "tieng_nhat", "tieng_viet", "chi_tiet", "ket_qua_dung_sai", "gop_y", "nguoi_ra_soat", "ngay"]], V = JSON.parse("{" + versions.join(",") + "}");
+  const row = (pri, type, id, ja, vi, extra) => { const v = V[id]; rows.push([pri, type, id, v ? v[0] + " (" + v[1] + ")" : rev([ja, vi, extra]), ja, vi, extra, "", "", "", ""]); };
+  Object.entries(JP.data.examItems).forEach(([k, list]) => list.forEach((x, i) => row(1, "cau_thi_" + k, "exn:" + k + "-" + i, k === "order" ? [x[0], ...x[1], x[2]].join(" ") : x[0], "", JSON.stringify(x))));
+  JP.data.cloze.forEach((x, i) => row(1, "cau_thi_dien_tu", "cloze:" + i, x[0], "", "đúng: " + x[1] + "; sai: " + x.slice(2).join(", ")));
+  review.grammar.forEach(g => row(2, "ngu_phap", g.id, g.title, g.meaning, [g.explain, ...g.ex, ...g.quiz].join(" || ")));
+  /* Sentence Lab: mọi câu có thể sinh ra ở thể lịch sự, khẳng định, không quá khứ, cùng dạng chia của từng mẫu */
+  Object.keys(JP.lab.PATTERNS).forEach(P => { const seen = new Set(); for (let i = 0; i < 4000 && seen.size < 60; i++) { const s = JP.lab.randomSel(P), b = JP.lab.build(P, s); if (seen.has(b.ja)) continue; seen.add(b.ja); row(2, "sentence_lab_" + P, "lab:" + P + ":" + seen.size, b.ja, b.vi, JP.lab.wrong(P, s).map(w => "sai: " + w[0] + " (" + w[1] + ")").join(" || ")); } });
+  JP.data.piggy.cases.forEach(c => row(2, "vu_an", "case:" + c.id, c.steps.map(s => s.ja || s.ask).join(" || "), c.name, c.steps.map(s => (s.vi || "") + (s.options ? s.options.join(" / ") : "")).join(" || ")));
+  JP.data.piggy.town.forEach(p => row(2, "hoi_thoai_nhanh", "town:" + p.id, Object.values(p.talk).map(n => n.npc + " → " + n.options.map(o => (o[3] ? "" : "(sai) ") + o[0]).join(" / ")).join(" || "), p.vi, ""));
+  JP.data.challenges.forEach(c => row(2, "nhiem_vu", "chal:" + c.id, c.steps.map(s => [].concat(...s.slice(1)).join(" | ")).join(" || "), c.title + ": " + c.ctx, c.goal));
+  words.forEach(w => row(w.id.startsWith("n5x-") ? 3 : 4, "tu_vung", w.id, w.jp + " (" + w.reading + ") [" + w.ro + "] " + w.ex, w.vi + " / " + w.exVi, w.pos + ", " + w.level));
+  C.kanjiList.forEach(k => { const n = JP.data.radicals[k.ch], name = JP.data.radicalNames[n] || []; row(3, "kanji_nghia", k.id, k.ch + " | On: " + k.on.join("、") + " | Kun: " + k.kun.join("、"), k.vi + " (Hán Việt: " + k.hv + ")", k.ex.map(e => e.w + " " + e.r + " = " + e.vi).join(" || ")); row(3, "bo_thu", "rad:" + k.ch, k.ch + " → bộ số " + n, name.join(" – "), ""); });
+  JP.data.verbs.forEach(v => row(3, "chia_dong_tu", "v-" + v[0], v[0] + " (" + v[1] + ")", v[6], "ます: " + v[2] + "; て: " + v[3] + "; ない: " + v[4] + "; た: " + v[5] + "; nhóm " + v[7]));
+  JP.data.adjectives.forEach(a => row(3, "chia_tinh_tu", "a-" + a[0], a[0] + " (" + a[1] + ")", a[5], "phủ định: " + a[2] + "; quá khứ: " + a[3] + "; phủ định quá khứ: " + a[4]));
+  review.readings.forEach(r => row(5, "bai_doc", "read:" + r.id, r.text, r.vi, r.qs.join(" || ")));
+  JP.data.compose.forEach(x => row(5, "de_viet", "compose:" + x[0], x[3], x[4], x[1] + ": " + x[2]));
+  review.talks.forEach(r => row(6, "hoi_thoai", "talk:" + r.id, r.lines.join(" || "), r.title, r.qs.join(" || ")));
+  review.listening.forEach(r => row(7, "bai_nghe", "listen:" + r.id, r.lines.join(" || "), r.title, r.qs.join(" || ")));
+  const cell = v => /[",\n]/.test(String(v)) ? "\"" + String(v).replace(/"/g, "\"\"") + "\"" : String(v == null ? "" : v);
+  const reviewCsv = [rows[0]].concat(rows.slice(1).map((r, i) => [r, i]).sort((a, b) => a[0][0] - b[0][0] || a[1] - b[1]).map(x => x[0])).map(r => r.map(cell).join(",")).join("\n");
+  document.getElementById("out").textContent = JSON.stringify({reviewCsv, version: JP.VERSION, words, lines, sets, versions: JSON.parse("{" + versions.join(",") + "}"), versionsFile, review});
+})().catch(e => { document.getElementById("out").textContent = "LOI " + e.message + " " + e.stack; });
+</script></body></html>
