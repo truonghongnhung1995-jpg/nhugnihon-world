@@ -1,4 +1,4 @@
-/* Nhugnihon World – engine isometric nhiều cảnh (Mốc 1 + 2).
+/* Nhugnihon World – engine isometric nhiều cảnh (Mốc 1 + 2; bản 6.3: hoạt ảnh Phép, lịch NPC, hồi sinh, ngôn linh đồng hành).
    - Lưới ô, chiếu isometric 2:1; Mochi di chuyển liên tục, va chạm theo ô và theo khối vật thể.
    - Điều khiển: WASD / mũi tên / joystick ảo; E, Space hoặc Enter để chạm vật ở gần.
    - Camera mượt; ngày/đêm 4 trạng thái; cửa chuyển cảnh có mờ dần; lưu cảnh và vị trí.
@@ -20,20 +20,21 @@ JP.world = (() => {
 
   function create(canvas, opts = {}) {
     const ctx = canvas.getContext("2d");
-    const st = {scene: null, x: 0, y: 0, face: 1, walk: 0, moving: false, time: 0, tod: opts.tod != null ? opts.tod : todOf(new Date().getHours()), auto: opts.auto !== false, fade: 0, fadeDir: 0, pending: null, flags: Object.assign({window: false, lamp: false}, opts.flags || {})};
+    const st = {scene: null, x: 0, y: 0, face: 1, walk: 0, moving: false, time: 0, tod: opts.tod != null ? opts.tod : todOf(new Date().getHours()), auto: opts.auto !== false, fade: 0, fadeDir: 0, pending: null, paused: false, shift: 0, shiftC: 0, rev: 0, act: null, look: null, winT: 0, lampT: 0, lastTod: -1, flags: Object.assign({window: false, lamp: false}, opts.flags || {})};
+    const FX = JP.worldFx, A = JP.worldArt, comp = {x: 0, y: 0, mood: "", mt: 0, id: null, say: "", st: 0};
     let tstat = {leaves: 0, bloom: 0, gold: 0}, tstatT = -99;
     let S = null, N = 0, M = 0, objs = [], solid = null, portals = [], msgFlag = null, cd = 0;
     let camX = 0, camY = 0, w = 0, h = 0, dpr = 1, raf = 0, last = 0, alive = true, zoom = 1, near = null, wantAct = false;
-    const keys = {}, joy = {x: 0, y: 0}, hooks = {treeInfo: opts.treeInfo, marker: opts.marker, onNear: opts.onNear, onScene: opts.onScene, onMsg: opts.onMsg, onAct: opts.onAct};
+    const keys = {}, joy = {x: 0, y: 0}, hooks = {treeInfo: opts.treeInfo, marker: opts.marker, onNear: opts.onNear, onScene: opts.onScene, onMsg: opts.onMsg, onAct: opts.onAct, qs: opts.qstate, getComp: opts.getCompanion, onEvent: opts.onEvent, decor: opts.decor};
 
     function load(id, x, y) {
       S = JP.worldData.scenes[id]; st.scene = id; N = S.rows.length; M = S.rows[0].length;
       objs = S.objs.map(o => Object.assign({w: 1, h: 1, hgt: 0, solid: false}, o));
-      objs.forEach(o => { if (o.k === "t") { o.hgt = o.hgt || 1.2; o.solid = true; if (!o.big) { o.w = 1; o.h = 1; } } if (o.k === "b" || o.k === "wall" || o.k === "n") o.solid = true; if (o.k === "l") { o.solid = true; o.hgt = 2; } });
+      objs.forEach(o => { if (o.k === "t") { o.hgt = o.hgt || 1.2; o.solid = true; if (!o.big) { o.w = 1; o.h = 1; } } if (o.k === "b" || o.k === "wall") o.solid = true; if (o.k === "n") { o.solid = false; o.sched = true; } if (o.k === "l") { o.solid = true; o.hgt = 2; } });
       solid = Array.from({length: N}, () => new Uint8Array(M));
       for (let yy = 0; yy < N; yy++) for (let xx = 0; xx < M; xx++) if (S.rows[yy][xx] in SOLID_GROUND) solid[yy][xx] = 1;
       objs.forEach(o => { if (o.solid && o.k !== "l") for (let yy = o.y; yy < o.y + o.h; yy++) for (let xx = o.x; xx < o.x + o.w; xx++) if (solid[yy] && xx < M) solid[yy][xx] = 1; });
-      portals = S.portals || []; msgFlag = null; near = null;
+      portals = S.portals || []; msgFlag = null; near = null; st.lastTod = -1; applySched(true); FX.clear();
       if (x == null || isBlocked(x, y)) { x = S.spawn[0]; y = S.spawn[1]; }
       st.x = x; st.y = y; const [px, py] = proj(x, y); camX = px; camY = py; resize();
       if (hooks.onScene) hooks.onScene(S);
@@ -52,8 +53,80 @@ JP.world = (() => {
       ix += joy.x; iy += joy.y; const l = Math.hypot(ix, iy); if (l > 1) { ix /= l; iy /= l; } return [ix, iy];
     }
     const distTo = o => { const cx = Math.max(o.x, Math.min(st.x, o.x + o.w)), cy = Math.max(o.y, Math.min(st.y, o.y + o.h)); return Math.hypot(st.x - cx, st.y - cy); };
+
+    /* ---- lịch sinh hoạt NPC (theo giờ trong ngày) ---- */
+    const planOf = id => { const sc = JP.worldData.schedule && JP.worldData.schedule[id]; return sc ? sc[st.tod] : null; };
+    function applySched(snap) {
+      (objs || []).forEach(o => { if (o.k !== "n" || o.event) return; const p = planOf(o.npc); if (!p) return; o.tx = p.x; o.ty = p.y; o.actTxt = p.act; o.sleepy = !!p.sleepy; if (snap) { o.x = p.x; o.y = p.y; } });
+      st.lastTod = st.tod;
+    }
+    const npcHit = (x, y) => objs.some(o => { if (o.k !== "n") return false; const d = Math.hypot(x - (o.x + .5), y - (o.y + .5)); return d < 0.5 && d < Math.hypot(st.x - (o.x + .5), st.y - (o.y + .5)); });
+    const VEC = new Set(["Hòm thư", "Biển chỉ hướng ga", "Ghế đá", "Đèn lồng đá", "Xe đạp", "Máy bán hàng", "Cây cảnh", "Đèn"]);
+    const DUR = {open: 1.5, lamp: 1.3, readBook: 3.4, readLetter: 3.6, buy: 1.7, drink: 2.4, eat: 2.4, go: 0.9, look: 1.9, point: 1.4};
+    const LOOKNAME = {mise: ["Quầy tiệm", "Tiệm Mochi"], konbini: ["Konbini", "Quầy tính tiền"], uchi: ["Nhà Bà Hanae"], eki: ["Biển chỉ hướng ga"], denki: ["Đèn"], tegami: ["Bàn viết"], hon: ["Kệ sách"], ocha: ["Bàn ăn", "Kệ đồ uống"], mizu: ["Tủ lạnh"], pan: ["Giá bánh"], gohan: ["Giá cơm"]};
+    let evT = 70, petalT = 0, actT = 0;
+    const heldOf = a => { const k = a.time / a.dur; return a.t === "readBook" ? "hon" : a.t === "readLetter" ? "tegami" : a.t === "buy" ? (k < 0.45 ? "coin" : a.item) : (a.t === "drink" || a.t === "eat") ? a.item : null; };
+    function lookAt(key) {
+      if (key === "mado") return {x: 3.2, y: 0.8};
+      const names = LOOKNAME[key] || []; const o = objs.find(q => names.includes(q.name)); return o ? {x: o.x + o.w / 2, y: o.y + o.h / 2} : null;
+    }
+    function playAnim(a) {
+      if (!a || !FX.opt.fx && a.t === "look") a = a && {t: "look", target: a.target};
+      if (!a) return; const [sx, sy] = proj(st.x, st.y);
+      st.act = {t: a.t, item: a.item, time: 0, dur: DUR[a.t] || 1.5, e: 0};
+      const burst = (k, n, o) => FX.emit(k, sx, sy - 30, n, o);
+      if (a.t === "open") { FX.play("open"); const [wx, wy] = P(3.2, 1.0, 1.6); FX.emit("petal", wx, wy, 14, {col: "#ffb7c9", vx: 30, vy: 20, g: 18, max: 2.2}); }
+      else if (a.t === "lamp") { FX.play("lamp"); const [lx, ly] = P(11.5, 5.5, 1.5); FX.emit("star", lx, ly, 8, {vy: -30, g: 20}); burst("star", 4); }
+      else if (a.t === "readBook") { FX.play("page"); setTimeout(() => FX.play("page"), 1300); burst("note", 3, {txt: "♪", col: "#8a62c2"}); }
+      else if (a.t === "readLetter") { FX.play("page"); const [x1, y1] = [sx, sy - 40]; FX.emit("petal", x1, y1, 6, {col: "#ffb7c9", vx: 10, vy: 8, g: 22, max: 3}); }
+      else if (a.t === "buy") { FX.play("coin"); burst("star", 6, {vy: -50, g: 40}); }
+      else if (a.t === "drink") FX.play("drink");
+      else if (a.t === "eat") FX.play("eat");
+      else if (a.t === "go") { FX.play("go"); burst("petal", 12, {col: "#ffb7c9", vx: 60, vy: -10, g: 30, max: 1.2}); }
+      else if (a.t === "look" || a.t === "point") { FX.play("soft"); const L = lookAt(a.target); if (L) { st.look = {x: L.x, y: L.y, left: DUR.look, ring: 0}; const [lx, ly] = P(L.x, L.y, 1.3); FX.emit("star", lx, ly, 6, {vy: -30, g: 10}); } }
+    }
+    function extras(dt) {
+      if (st.lastTod !== st.tod) applySched(false);
+      objs.forEach(o => { if (o.k !== "n" || o.tx == null) return; const dx = o.tx - o.x, dy = o.ty - o.y, d = Math.hypot(dx, dy); o.mv = d > 0.05; if (o.mv) { const q = Math.min(d, 1.3 * dt); o.x += dx / d * q; o.y += dy / d * q; } });
+      st.winT += ((st.flags.window ? 1 : 0) - st.winT) * Math.min(1, dt * 2.5); st.lampT += ((st.flags.lamp ? 1 : 0) - st.lampT) * Math.min(1, dt * 3);
+      const a = st.act;
+      if (a) {
+        a.time += dt; a.e -= dt; const k = a.time / a.dur, [sx, sy] = proj(st.x, st.y);
+        if (a.e <= 0) { a.e = 0.3; if (a.t === "drink" && k > .3 && k < .8) FX.emit("steam", sx + st.face * 10, sy - 38, 1, {vx: 0, vy: -18, g: 0, max: 1.2, size: 3}); else if (a.t === "eat" && k > .25 && k < .85) FX.emit("dot", sx + st.face * 8, sy - 22, 2, {col: "#e3a85c", vx: 14, vy: 6, g: 60, max: .6, size: 2}); else if (a.t === "readLetter" && k > .5 && k < .9) FX.emit("petal", sx, sy - 44, 1, {col: "#ffb7c9", vx: 8, vy: 5, g: 18, max: 2}); }
+        if (k > 0.8 && !a.done && (a.t === "drink" || a.t === "eat")) { a.done = 1; FX.emit("heart", sx, sy - 40, 5, {vy: -40, g: 10}); FX.play("ok"); }
+        if (k >= 1) st.act = null; else if (st.moving && a.time > 0.5 && a.t !== "go") st.act = null;
+      }
+      if (st.look) { st.look.left -= dt; st.look.ring += dt; if (st.look.left <= 0 || st.moving) st.look = null; }
+      FX.stepParts(dt);
+      if (!S.indoor && st.rev > 0 && FX.opt.fx) { petalT -= dt; if (petalT <= 0) { petalT = st.rev >= 2 ? 0.14 : 0.45; FX.emit("petal", camX + (Math.random() - .4) * w / zoom, camY - h / 2 / zoom + Math.random() * 30, 1, {vx: 14 + Math.random() * 14, vy: 16 + Math.random() * 14, g: 1, max: 5 + Math.random() * 3, col: Math.random() < .5 ? "#ffb7c9" : "#ffd3df", size: 2.6 + Math.random() * 2}); } }
+      /* ngôn linh đồng hành */
+      const cid = hooks.getComp ? hooks.getComp() : null; comp.id = cid;
+      if (cid) { const [px2, py2] = proj(st.x, st.y), tx = px2 - st.face * 30, ty = py2 - 12; if (!comp.x || Math.hypot(comp.x - tx, comp.y - ty) > 240) { comp.x = tx; comp.y = ty; } const k2 = 1 - Math.pow(0.02, dt); comp.x += (tx - comp.x) * k2; comp.y += (ty - comp.y) * k2; if (comp.mt > 0) { comp.mt -= dt; if (comp.mt <= 0) comp.mood = ""; } }
+      /* sự kiện bất ngờ: mèo may mắn ghé phố */
+      const nk = objs.find(o => o.event === "neko");
+      if (nk) { nk.life -= dt; if (nk.life <= 0) { objs = objs.filter(o => o !== nk); FX.emit("star", ...P(nk.x + .5, nk.y + .5, .5), 8, {}); evT = 90 + Math.random() * 90; } }
+      else if (S.id === "street" && !st.fadeDir) { evT -= dt; if (evT <= 0) spawnNeko(); }
+    }
+    const NEKO_SPOTS = [[12, 14], [19, 17], [16, 18], [10, 15], [20, 15], [24, 10], [14, 12], [6, 12]];
+    function spawnNeko(force) {
+      if (S.id !== "street" || objs.some(o => o.event === "neko")) return null;
+      const sp = NEKO_SPOTS.filter(([x, y]) => Math.hypot(x - st.x, y - st.y) > 3 && !isSolidCell(x, y)); if (!sp.length) return null;
+      const [x, y] = sp[Math.floor(Math.random() * sp.length)];
+      const o = {k: "n", npc: "neko", event: "neko", x, y, w: 1, h: 1, hgt: 0, solid: false, name: "Mèo may mắn", i: {event: "neko"}, life: 50};
+      objs.push(o); FX.emit("star", ...P(x + .5, y + .5, .6), 10, {}); FX.play("soft"); evT = 120; if (hooks.onEvent) hooks.onEvent("neko-spawn", o); return o;
+    }
+    function removeEvent(o) { objs = objs.filter(q => q !== o); evT = 100 + Math.random() * 100; FX.emit("heart", ...P(o.x + .5, o.y + .5, .8), 6, {}); }
+    function poke(cx, cy) {
+      if (!comp.id) return false; const r = canvas.getBoundingClientRect(), px = (cx - r.left - w / 2) / zoom + camX, py = (cy - r.top - h / 2) / zoom + camY + 20;
+      if (Math.hypot(px - comp.x, py - (comp.y - 18)) > 34) return false;
+      comp.mood = "happy"; comp.mt = 1.2; comp.fl = 1.6; comp.flk = comp.id;
+      if (comp.id === "ohayou") { FX.emit("star", comp.x, comp.y - 30, 10, {col: "#ffd25a", size: 6}); FX.play("coin"); }
+      else if (comp.id === "konnichiwa") { for (let i = 0; i < 12; i++) FX.emit("dot", comp.x + (i - 6) * 5, comp.y - 20, 1, {col: "rgba(130,190,240,.9)", size: 3, vy: 10, vx: 0, g: 140}); FX.play("leaf"); }
+      else { FX.emit("heart", comp.x, comp.y - 34, 4, {}); FX.emit("petal", comp.x, comp.y - 30, 6, {col: "#ffb7c9", size: 6}); FX.play("leaf"); } if (hooks.onEvent) hooks.onEvent("poke", comp.id); return true;
+    }
     function step(dt) {
-      st.time += dt; if (cd > 0) cd -= dt;
+      if (st.paused) return;
+      st.time += dt; if (cd > 0) cd -= dt; extras(dt);
       if (hooks.treeInfo && st.time - tstatT > 4) { tstatT = st.time; try { tstat = hooks.treeInfo() || tstat; } catch (e) {} }
       if (st.fadeDir) {
         st.fade += st.fadeDir * dt / 0.22;
@@ -66,12 +139,12 @@ JP.world = (() => {
       st.moving = l > 0.08;
       if (st.moving) {
         const s = SPEED * Math.min(1, Math.hypot(ix, iy)) * dt, ux = vx / l * s, uy = vy / l * s;
-        if (!isBlocked(st.x + ux, st.y)) st.x += ux;
-        if (!isBlocked(st.x, st.y + uy)) st.y += uy;
+        if (!isBlocked(st.x + ux, st.y) && !npcHit(st.x + ux, st.y)) st.x += ux;
+        if (!isBlocked(st.x, st.y + uy) && !npcHit(st.x, st.y + uy)) st.y += uy;
         if (ix !== 0) st.face = ix > 0 ? 1 : -1;
         st.walk += dt * 9;
       }
-      const [px, py] = proj(st.x, st.y), k = 1 - Math.pow(0.0015, dt);
+      const [px, py] = st.look ? proj(st.look.x, st.look.y) : proj(st.x, st.y), k = 1 - Math.pow(0.0015, dt * (st.look ? 0.6 : 1));
       camX += (px - camX) * k; camY += (py - camY) * k;
       /* cửa và thông báo */
       const cx = Math.floor(st.x), cy = Math.floor(st.y); let onMsg = null;
@@ -101,13 +174,15 @@ JP.world = (() => {
     function faceL(o, fn) { const [ox, oy] = P(o.x, o.y + o.h, 0); ctx.save(); ctx.transform(TW / 2, TH / 2, 0, -1, ox, oy); ctx.scale(1 / 1, 1); fn(); ctx.restore(); }
     function faceR(o, fn) { const [ox, oy] = P(o.x + o.w, o.y + o.h, 0); ctx.save(); ctx.transform(TW / 2, -TH / 2, 0, -1, ox, oy); fn(); ctx.restore(); }
     const night = () => st.tod === 3 || st.tod === 2;
+    const E = {c: ctx, P, poly, shade, st, proj, glow: (...a) => glow(...a), rr: FX.rr, box: (...a) => box(...a), faceL: (...a) => faceL(...a), faceR: (...a) => faceR(...a), get night() { return night(); }, get rev() { return st.rev; }};
     function winRect(u, base, ww, hh, lit, open) {
-      ctx.fillStyle = open ? "#d8f1ff" : lit ? "#ffe9a0" : "#a9d6f2"; ctx.fillRect(u, base, ww, hh);
-      if (open) { ctx.fillStyle = "rgba(255,160,190,.8)"; ctx.fillRect(u, base, ww * 0.18, hh); ctx.fillRect(u + ww * 0.82, base, ww * 0.18, hh); }
+      const ok = open === true ? 1 : +open || 0;
+      ctx.fillStyle = ok > 0.5 ? "#d8f1ff" : lit ? "#ffe9a0" : "#a9d6f2"; ctx.fillRect(u, base, ww, hh);
+      if (ok > 0.02) { ctx.fillStyle = "rgba(255,160,190,.85)"; ctx.fillRect(u, base, ww * (0.06 + 0.14 * ok), hh); ctx.fillRect(u + ww * (0.94 - 0.14 * ok), base, ww * (0.06 + 0.14 * ok), hh); ctx.fillStyle = `rgba(255,255,255,${0.5 * ok})`; ctx.fillRect(u + ww * 0.3, base + hh * 0.1, ww * 0.12, hh * 0.8); }
       ctx.strokeStyle = "rgba(90,60,40,.55)"; ctx.lineWidth = 0.03; ctx.strokeRect(u, base, ww, hh);
     }
     function building(o) {
-      const [t, l, r] = o.col; box(o, t, l, r);
+      const [t, l, r] = o.col; box(o, shade(t, 0.92), l, r);
       const wl = night() || S.indoor;
       faceL(o, () => {
         (o.wins || []).forEach(u => winRect(u, 38, 0.8, 32, wl));
@@ -119,20 +194,28 @@ JP.world = (() => {
           const sw = Math.min(o.w - 0.4, 0.5 + o.sign.length * 0.62), su = (o.door != null ? o.door + 0.5 : o.w / 2) - sw / 2;
           ctx.fillStyle = o.glow && wl ? "#fff6c8" : "#fffdf5"; ctx.fillRect(su, o.hgt * HH - 26, sw, 18);
           ctx.strokeStyle = "rgba(80,50,40,.6)"; ctx.lineWidth = 0.03; ctx.strokeRect(su, o.hgt * HH - 26, sw, 18);
-          ctx.save(); ctx.translate(su + sw / 2, o.hgt * HH - 12); ctx.scale(1 / 32, -1);
-          ctx.fillStyle = "#5a3a40"; ctx.font = "bold 14px sans-serif"; ctx.textAlign = "center"; ctx.fillText(o.sign, 0, 0); ctx.restore();
+          ctx.save(); ctx.translate(su + sw / 2, o.hgt * HH - 21); ctx.scale(1 / 32, -1);
+          ctx.fillStyle = "#5a3a40"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center"; ctx.fillText(o.sign, 0, 0); ctx.restore();
         }
       });
       faceR(o, () => (o.wins || []).filter(u => u < o.h - 0.8).forEach(u => winRect(o.h - u - 0.8, 38, 0.8, 32, wl)));
+      if (night() && !S.indoor) {
+        (o.wins || []).forEach(u2 => { const p = P(o.x + u2 + 0.4, o.y + o.h, 1.5); nl(p[0], p[1], 40, "255,214,120", 0.38); });
+        (o.wins || []).filter(u2 => u2 < o.h - 0.8).forEach(u2 => { const p = P(o.x + o.w, o.y + o.h - u2 - 0.4, 1.5); nl(p[0], p[1], 40, "255,214,120", 0.3); });
+        if (o.door != null) { const p = P(o.x + o.door + 0.5, o.y + o.h + 0.5, 0); nl(p[0], p[1], 46, "255,200,110", 0.26); }
+      }
       if (o.glow && wl) glow(...P(o.x + o.door + 0.5, o.y + o.h, 0.7), 60, "255,236,160", 0.5);
+      A.roof(E, o); A.bldgExtra(E, o, st.rev, wl);
     }
+    const lights = []; const nl = (x, y, r, c, a) => { lights.push([x, y, r, c, a]); };
     function glow(sx, sy, rad, rgb, a) { const g = ctx.createRadialGradient(sx, sy, 2, sx, sy, rad); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`); ctx.fillStyle = g; ctx.fillRect(sx - rad, sy - rad, rad * 2, rad * 2); }
     function wall(o) {
       const tone = o.tone === "kon" ? ["#eaf2f8", "#dbe8f2", "#c8d9e8"] : ["#f3e3cf", "#e8d2b6", "#d9bc9a"];
       box(o, tone[0], tone[1], tone[2]);
       const lit = night();
-      if (o.w > o.h) faceL(o, () => { ctx.fillStyle = "rgba(120,80,50,.25)"; ctx.fillRect(0, 0, o.w, 6); (o.wins || []).forEach(u => winRect(u, 52, 1.2, 40, true, st.flags.window)); });
-      else faceR(o, () => { ctx.fillStyle = "rgba(120,80,50,.25)"; ctx.fillRect(0, 0, o.h, 6); (o.wins || []).forEach(u => winRect(o.h - u - 1.2, 52, 1.2, 40, true, st.flags.window)); });
+      if (S.id === "home" && o.y === 0 && o.w > o.h && hooks.decor && hooks.decor().wall) A.poster(E, o, hooks.decor().wall);
+      if (o.w > o.h) faceL(o, () => { ctx.fillStyle = "rgba(120,80,50,.25)"; ctx.fillRect(0, 0, o.w, 6); (o.wins || []).forEach(u => winRect(u, 52, 1.2, 40, true, st.winT)); });
+      else faceR(o, () => { ctx.fillStyle = "rgba(120,80,50,.25)"; ctx.fillRect(0, 0, o.h, 6); (o.wins || []).forEach(u => winRect(o.h - u - 1.2, 52, 1.2, 40, true, st.winT)); });
       if (lit) (o.wins || []).forEach(u => { const p = o.w > o.h ? P(o.x + u + 0.6, o.y + o.h, 1.8) : P(o.x + o.w, o.y + o.h - u - 0.6, 1.8); glow(p[0], p[1], 50, "255,226,140", 0.35); });
     }
     function tree(o) {
@@ -140,6 +223,8 @@ JP.world = (() => {
         const [sx, sy] = P(o.x + 1, o.y + 1, 0);
         ctx.fillStyle = "#7a4f33"; poly([[sx - 12, sy], [sx + 12, sy], [sx + 8, sy - 80], [sx - 8, sy - 80]], "#8a5a3a");
         [[0, -110, 62, "#5fbf74"], [-44, -86, 40, "#6ccb80"], [44, -86, 40, "#6ccb80"], [0, -140, 38, "#7fd790"]].forEach(([dx, dy, r, c]) => { ctx.beginPath(); ctx.arc(sx + dx, sy + dy, r, 0, 7); ctx.fillStyle = c; ctx.fill(); });
+        const nbl = [12, 36, 72][st.rev] || 12;
+        for (let i = 0; i < nbl; i++) { const a = (i * 2.399963 + 1) % 6.2832, rr2 = Math.sqrt(((i * 0.381) % 1)), bx = sx + Math.cos(a) * 74 * rr2, by = sy - 112 + Math.sin(a) * 58 * rr2 - 14 * rr2; ctx.fillStyle = i % 3 ? "rgba(255,183,201,.92)" : "rgba(255,214,225,.92)"; ctx.beginPath(); ctx.arc(bx, by, 5.4 - (i % 3), 0, 7); ctx.fill(); }
         const n = Math.min(70, tstat.leaves), nb = Math.min(40, tstat.bloom), ng = Math.min(8, tstat.gold);
         for (let i = 0; i < n + nb + ng; i++) {
           const a = (i * 2.399963) % 6.2832, rr = Math.sqrt(((i * 0.618) % 1)) , cx = sx + Math.cos(a) * 66 * rr, cy = sy - 112 + Math.sin(a) * 52 * rr - 10 * rr, tw = 0.6 + 0.4 * Math.sin(st.time * 2 + i);
@@ -150,52 +235,33 @@ JP.world = (() => {
         if (night()) glow(sx, sy - 100, 120, "255,230,170", 0.35);
         return;
       }
-      const [sx, sy] = P(o.x + .5, o.y + .5, 0);
-      ctx.fillStyle = "#8a5a3a"; ctx.fillRect(sx - 4, sy - 24, 8, 26);
-      [[0, -34, 20, "#4faa5a"], [-9, -26, 15, "#5cba66"], [9, -26, 15, "#5cba66"]].forEach(([dx, dy, r, c]) => { ctx.beginPath(); ctx.arc(sx + dx, sy + dy, r, 0, 7); ctx.fillStyle = c; ctx.fill(); });
+      return (o.x * 7 + o.y * 3) % 3 === 0 ? A.sakuraTree(E, o) : A.leafTree(E, o);
     }
     function furniture(o) {
-      const [t, l, r] = o.col; box(o, t, l, r);
-      if (o.name === "Đèn" && st.flags.lamp) { const [lx, ly] = P(o.x + .5, o.y + .5, o.hgt); glow(lx, ly, 130, "255,225,140", 0.6); }
-      if (o.emoji) { const [sx, sy] = P(o.x + o.w / 2, o.y + o.h / 2, o.hgt); ctx.font = "20px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(o.emoji, sx, sy - 2); }
+      const [t, l, r] = o.col; if (!VEC.has(o.name)) box(o, t, l, r);
+      const qs = hooks.qs ? hooks.qs() : {};
+      if (o.name === "Đèn" && st.lampT > 0.02) { const [lx, ly] = P(o.x + .5, o.y + .5, 1.5); glow(lx, ly, 160 * st.lampT, "255,225,140", 0.7 * st.lampT); }
+      if (!A.furnArt(E, o, {letter: qs.letter, lamp: st.flags.lamp, decor: hooks.decor ? hooks.decor() : {}}) && o.emoji) { const [sx, sy] = P(o.x + o.w / 2, o.y + o.h / 2, o.hgt); ctx.font = "20px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(o.emoji, sx, sy - 2); }
     }
     function lamp(o) {
       const [sx, sy] = P(o.x + .5, o.y + .5, 0);
       ctx.fillStyle = "#5a5560"; ctx.fillRect(sx - 2, sy - 62, 4, 64); ctx.fillStyle = night() ? "#fff1b0" : "#e8e0c0"; ctx.beginPath(); ctx.arc(sx, sy - 66, 6, 0, 7); ctx.fill();
-      if (night()) glow(sx, sy - 66, 72, "255,225,140", 0.55);
+      if (night()) nl(sx, sy - 66, 76, "255,225,140", 0.5);
     }
     function npc(o) {
+      if (o.npc === "neko") return A.neko(E, o);
       const L = (JP.story && JP.story.NPC[o.npc] || {look: {hair: "#444", cloth: "#888", skin: "#fdd", h: 28}}).look;
-      const [sx, sy] = P(o.x + .5, o.y + .5, 0), b = Math.sin(st.time * 2 + o.x) * 1;
-      ctx.save(); ctx.translate(sx, sy);
-      ctx.fillStyle = "rgba(0,0,0,.18)"; ctx.beginPath(); ctx.ellipse(0, 2, 12, 5, 0, 0, 7); ctx.fill();
-      ctx.translate(0, -b);
-      ctx.fillStyle = L.cloth; ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(-7, -L.h * .62); ctx.lineTo(7, -L.h * .62); ctx.lineTo(10, 0); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = L.skin; ctx.beginPath(); ctx.arc(0, -L.h * .8, 9, 0, 7); ctx.fill();
-      ctx.fillStyle = L.hair; ctx.beginPath(); ctx.arc(0, -L.h * .86, 9.6, Math.PI, 0); ctx.fill();
-      if (L.bun) { ctx.beginPath(); ctx.arc(0, -L.h * .8 - 12, 5, 0, 7); ctx.fill(); }
-      if (L.cap) { ctx.fillStyle = L.cap; ctx.beginPath(); ctx.arc(0, -L.h * .86, 9.8, Math.PI, 0); ctx.fill(); ctx.fillRect(0, -L.h * .86 - 1, 12, 3); }
-      ctx.fillStyle = "#3a2430"; ctx.beginPath(); ctx.arc(-3.2, -L.h * .79, 1.3, 0, 7); ctx.arc(3.2, -L.h * .79, 1.3, 0, 7); ctx.fill();
-      if (hooks.marker && hooks.marker(o.npc)) { const yy = -L.h - 22 + Math.sin(st.time * 5) * 3; ctx.fillStyle = "#ffd44d"; ctx.beginPath(); ctx.arc(0, yy, 9, 0, 7); ctx.fill(); ctx.fillStyle = "#5a3a40"; ctx.font = "bold 13px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("!", 0, yy + 1); }
-      ctx.restore();
+      A.npc(E, o, L, o.mv, o.sleepy ? "sleepy" : "", hooks.marker && hooks.marker(o.npc));
     }
     function deco(o) { const [sx, sy] = P(o.x + .5, o.y + .5, 0); ctx.font = "18px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(o.emoji, sx, sy - 4); }
-    function mochi() {
-      const [sx, sy] = proj(st.x, st.y);
-      const bob = st.moving ? Math.abs(Math.sin(st.walk)) * 3 : Math.sin(st.time * 2) * 0.8, f = st.face;
-      ctx.save(); ctx.translate(sx, sy);
-      ctx.fillStyle = "rgba(0,0,0,.18)"; ctx.beginPath(); ctx.ellipse(0, 2, 15, 6, 0, 0, 7); ctx.fill();
-      ctx.translate(0, -bob);
-      const leg = st.moving ? Math.sin(st.walk) * 3 : 0;
-      ctx.fillStyle = "#e58fa8"; ctx.fillRect(-9, -6, 6, 7 + leg * .3); ctx.fillRect(3, -6, 6, 7 - leg * .3);
-      ctx.fillStyle = "#c9803c"; ctx.fillRect(f > 0 ? -16 : 8, -22, 9, 11);
-      ctx.fillStyle = "#f9b9cb"; ctx.beginPath(); ctx.ellipse(0, -16, 15, 13, 0, 0, 7); ctx.fill();
-      ctx.fillStyle = "#f4a3ba"; [[-9, -30], [9, -30]].forEach(([ex, ey]) => { ctx.beginPath(); ctx.moveTo(ex - 5, ey + 5); ctx.lineTo(ex, ey - 3); ctx.lineTo(ex + 5, ey + 5); ctx.fill(); });
-      ctx.fillStyle = "#f9b9cb"; ctx.beginPath(); ctx.ellipse(0, -24, 13, 11, 0, 0, 7); ctx.fill();
-      ctx.fillStyle = "#e58fa8"; ctx.beginPath(); ctx.ellipse(f * 6, -21, 6, 4.5, 0, 0, 7); ctx.fill();
-      ctx.fillStyle = "#7a3a52"; ctx.fillRect(f * 6 - 3, -22, 1.8, 2.4); ctx.fillRect(f * 6 + 1.4, -22, 1.8, 2.4);
-      ctx.beginPath(); ctx.arc(f * 1, -27, 1.8, 0, 7); ctx.arc(f * 10, -27, 1.8, 0, 7); ctx.fillStyle = "#3a2430"; ctx.fill();
-      ctx.restore();
+    function mochi() { A.mochi(E, st.act, st.act ? heldOf(st.act) : null); }
+    function companion() {
+      if (!comp.id) return;
+      if (comp.fl > 0) { comp.fl -= 1 / 60; const k = Math.max(0, comp.fl / 1.6);
+        if (comp.flk === "ohayou") { glow(comp.x, comp.y - 10, 90 * (1.4 - k * 0.4), "255,214,120", 0.5 * k); ctx.save(); ctx.strokeStyle = `rgba(255,190,80,${0.7 * k})`; ctx.lineWidth = 2; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6 + st.time; ctx.beginPath(); ctx.moveTo(comp.x + Math.cos(a) * 26, comp.y - 10 + Math.sin(a) * 26); ctx.lineTo(comp.x + Math.cos(a) * (40 + 16 * (1 - k)), comp.y - 10 + Math.sin(a) * (40 + 16 * (1 - k))); ctx.stroke(); } ctx.restore(); }
+        else if (comp.flk === "konnichiwa") { glow(comp.x, comp.y - 10, 70, "170,210,245", 0.35 * k); }
+        else glow(comp.x, comp.y - 10, 60, "255,170,190", 0.35 * k); }
+      FX.koto(ctx, comp.id, comp.x, comp.y, st.time, 0.8, comp.mood);
     }
     /* sắp xếp độ sâu: a nằm sau b nếu a hoàn toàn ở phía trên-trái của b theo một trục */
     const rect = o => o.k === "P" ? {x: st.x - 0.22, y: st.y - 0.22, w: 0.44, h: 0.44} : {x: o.x, y: o.y, w: o.k === "l" || o.k === "d" ? 1 : o.w, h: o.k === "l" || o.k === "d" ? 1 : o.h};
@@ -213,30 +279,41 @@ JP.world = (() => {
       const t = TOD[st.tod];
       if (S.indoor) { ctx.fillStyle = S.floor === "kon" ? "#2e3a48" : "#3b2f3f"; ctx.fillRect(0, 0, w, h); }
       else { const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, t.sky[0]); g.addColorStop(1, t.sky[1]); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); }
-      ctx.save(); ctx.translate(w / 2, h / 2); ctx.scale(zoom, zoom); ctx.translate(-camX, -camY - 20); ctx.lineWidth = 1;
+      ctx.save(); ctx.translate(w / 2, h / 2); ctx.scale(zoom, zoom); st.shiftC += (st.shift - st.shiftC) * 0.15; ctx.translate(-camX, -camY - 20 - st.shiftC / zoom); ctx.lineWidth = 1;
       for (let y = 0; y < N; y++) for (let x = 0; x < M; x++) {
         const [sx, sy] = proj(x + .5, y + .5);
         if (Math.abs(sx - camX) * zoom > w / 2 + TW * zoom || Math.abs(sy - camY) * zoom > h / 2 + 200) continue;
         const c = S.rows[y][x], col = GROUND[c] || GROUND["."];
         diamond(x, y, col[(x + y) & 1], "rgba(0,0,0,.04)");
+        if (c === "." && A.hash(x, y) < 0.24) { ctx.strokeStyle = "rgba(60,130,60,.45)"; ctx.lineWidth = 1.3; ctx.beginPath(); for (let q = -1; q <= 1; q++) { ctx.moveTo(sx + q * 3, sy + 2); ctx.lineTo(sx + q * 4, sy - 3 - (q ? 0 : 2)); } ctx.stroke(); }
         if (c === "#") { ctx.fillStyle = "rgba(255,255,255," + (0.14 + 0.1 * Math.sin(st.time * 2 + x + y)) + ")"; ctx.fillRect(sx - 8, sy - 1, 16, 2); }
         if (c === "=" && y === 10 && x % 3 === 0) { ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fillRect(sx - 6, sy + TH / 2 - 1, 12, 2); }
+      }
+      if (S.id === "home" && hooks.decor) { const d = hooks.decor(); if (d.floor) A.rug(E, d.floor); }
+      if (!S.indoor) {
+        if (st.rev < 2) { ctx.fillStyle = `rgba(150,160,180,${[0.17, 0.08][st.rev]})`; ctx.fillRect(camX - w, camY - h, w * 2, h * 2); }
+        for (const o of objs) if ((o.k === "b" || o.k === "t" || (o.k === "f" && o.hgt >= 0.9)) && Math.abs(P(o.x, o.y, 0)[0] - camX) * zoom < w) A.shadow(E, o);
       }
       /* cửa: dấu mũi tên trên vỉa hè */
       portals.forEach(p => { if (p.to) { const [sx, sy] = proj(p.x + .5, p.y + .5); ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.beginPath(); ctx.arc(sx, sy, 7 + Math.sin(st.time * 4) * 1.2, 0, 7); ctx.fill(); } });
       for (const o of sorted()) {
-        if (o.k === "P") { mochi(); continue; }
+        if (o.k === "P") { mochi(); companion(); continue; }
         const r = rect(o);
         const occl = o.hgt > 1.3 && (o.k === "b" || o.k === "t" || o.k === "f") && st.x < r.x + r.w && st.y < r.y + r.h && st.x > r.x - 3 && st.y > r.y - 3;
         ctx.globalAlpha = occl ? 0.42 : 1;
         if (o.k === "b") building(o); else if (o.k === "wall") wall(o); else if (o.k === "t") tree(o); else if (o.k === "f") furniture(o); else if (o.k === "l") lamp(o); else if (o.k === "d") deco(o); else if (o.k === "n") npc(o);
         ctx.globalAlpha = 1;
       }
+      FX.drawParts(ctx);
+      if (st.look) { const [lx, ly] = P(st.look.x, st.look.y, 0), rr3 = 18 + (st.look.ring % 0.9) * 40; ctx.strokeStyle = `rgba(255,214,90,${1 - (st.look.ring % 0.9) / 0.9})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(lx, ly, rr3, rr3 * 0.5, 0, 0, 7); ctx.stroke(); }
       if (st.flags.window && S.id === "home") for (let i = 0; i < 8; i++) { const u = (st.time * 0.22 + i / 8) % 1, [px, py] = P(2.2 + u * 6, 1.2 + Math.sin(u * 6 + i) * 0.8 + u * 3.5, 1.7 - u * 1.4); ctx.font = "14px sans-serif"; ctx.textAlign = "center"; ctx.fillText("🌸", px, py); }
       if (near) { const [sx, sy] = P(near.x + near.w / 2, near.y + near.h / 2, near.hgt + 0.4); ctx.fillStyle = "rgba(255,255,255,.95)"; ctx.beginPath(); ctx.arc(sx, sy - 14 + Math.sin(st.time * 5) * 2, 8, 0, 7); ctx.fill(); ctx.fillStyle = "#5a3a40"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("E", sx, sy - 14 + Math.sin(st.time * 5) * 2); }
       ctx.restore();
+      if (S.indoor) { const dk = ([0.06, 0, 0.12, 0.26][st.tod]) * (1 - st.lampT); if (dk > 0) { ctx.fillStyle = `rgba(20,18,50,${dk})`; ctx.fillRect(0, 0, w, h); } if (st.lampT > 0.02) { ctx.fillStyle = `rgba(255,200,120,${0.08 * st.lampT})`; ctx.fillRect(0, 0, w, h); } }
       const a = S.indoor ? t.a * 0.3 : t.a;
       if (a > 0) { ctx.fillStyle = `rgba(${t.tint[0]},${t.tint[1]},${t.tint[2]},${a})`; ctx.fillRect(0, 0, w, h); }
+      if (lights.length) { ctx.save(); ctx.translate(w / 2, h / 2); ctx.scale(zoom, zoom); ctx.translate(-camX, -camY - 20 - st.shiftC / zoom); ctx.globalCompositeOperation = "lighter"; lights.forEach(l => glow(l[0], l[1], l[2], l[3], l[4])); ctx.restore(); lights.length = 0; }
+      const vg = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.75); vg.addColorStop(0, "rgba(30,20,50,0)"); vg.addColorStop(1, "rgba(30,20,50,.22)"); ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
       if (st.fade > 0) { ctx.fillStyle = `rgba(30,20,40,${Math.min(1, st.fade)})`; ctx.fillRect(0, 0, w, h); }
     }
     function frame(ts) {
@@ -259,7 +336,7 @@ JP.world = (() => {
     const startScene = JP.worldData.scenes[opts.scene] ? opts.scene : "street";
     load(startScene, opts.x, opts.y);
     raf = requestAnimationFrame(frame);
-    return {st, joy, keys, stop, resize, step, draw, load, act: () => { wantAct = true; }, go: (to, tx, ty) => { if (!st.fadeDir) { st.pending = {to, tx, ty}; st.fadeDir = 1; } }, refreshTree: () => { tstatT = -99; }, setTod: i => { st.tod = ((i % 4) + 4) % 4; st.auto = false; }, blocked: isBlocked, scene: () => S, near: () => near, objs: () => objs};
+    return {st, joy, keys, stop, resize, step, draw, load, act: () => { wantAct = true; }, go: (to, tx, ty) => { if (!st.fadeDir) { st.pending = {to, tx, ty}; st.fadeDir = 1; } }, refreshTree: () => { tstatT = -99; }, fx: playAnim, poke, spawnNeko, removeEvent, comp, setRev: n => { st.rev = Math.max(0, Math.min(2, n | 0)); }, pause: b => { st.paused = !!b; }, shift: px => { st.shift = px; }, applySched: () => applySched(true), setTod: i => { st.tod = ((i % 4) + 4) % 4; st.auto = false; }, blocked: isBlocked, scene: () => S, near: () => near, objs: () => objs};
   }
   return {create, TOD, todOf, proj, TW, TH};
 })();

@@ -181,3 +181,25 @@ Font, biểu tượng Kanji, thương hiệu, màu pastel, chú heo Mochi.
 ## 2.0.0-world.5.1
 - Tải nhanh hơn: script trong index.html dùng defer (tải song song, chạy đúng thứ tự); nạp lazy của các khu chạy song song với async=false. Cache w0.5.1.
 - Thêm BAO-CAO.md (báo cáo 11 mục).
+
+## 2.0.0-world.6 (bản nghiệm thu PHASE 01)
+- Bảng ✨ dạng ngăn kéo dưới trên điện thoại, kết quả hiện trên cùng; gõ tay thì bỏ chọn ô để không lệch.
+- Thêm NGHIEM-THU.md. Cache w0.6.0.
+
+## 2.0.0-world.6.2
+- Rà soát tiếng Nhật: sửa câu Mio "いって ね", Kenta "すき ですよ", Bà Hanae "あげるわ"; bỏ "いい てんき ね" (sai khi đêm).
+
+## 2.0.0-world.6.3 (Phase 01 review & polish)
+**Phép ngôn ngữ**: engine viết lại; phân loại ok / need / odd / grammar / unsupported / empty; hiểu kana, romaji, kanji; kiểm tra vật có mặt; sửa 「みせを みます」; えき = nhà ga; chip và ô nhập đồng bộ hai chiều; chế độ Tự nhớ.
+**Bằng chứng học**: 4 mức (assist, build, recall, apply); trần 2 lần đúng / 3 lần sai mỗi mục mỗi ngày; need và unsupported không ghi; dùng S.answer có sẵn.
+**Gameplay**: hoạt ảnh Mochi + môi trường + âm thanh + vật phẩm cho mở cửa sổ, bật đèn, đọc sách, đọc thư, mua, uống, ăn, đi, nhìn.
+**Ngôn linh**: Hazu, Asahi, Kumo; sưu tập, chọn đồng hành, chạm để chơi; mở khóa theo Cây Ngôn thật.
+**Living World**: lịch NPC theo giờ, thân thiết 4 mức, hồi sinh 3 trạng thái, mèo may mắn (sự kiện lặp lại), trang trí tiệm (tường, sàn, kệ), cánh hoa.
+**Giao diện**: bản đồ nhỏ, túi (đồ, ngôn linh, trang trí), tạm dừng, âm thanh/hiệu ứng/âm lượng, ngăn kéo Phép ≤ 46% màn hình, camera dịch lên khi mở ngăn kéo, bảng nhiệm vụ.
+**Mỹ thuật**: mái ngói cong, noren, đèn lồng, hiên engawa, cờ vải, bóng đổ theo giờ, cây anh đào, nội thất vector (không dùng emoji trong canvas), Mochi có mũ/khăn/túi thư, NPC có hoạt ảnh.
+Tệp mới: world-fx.js, world-art.js (cùng cache offline).
+
+## 2.0.0-world.6.4
+- Ban đêm: cửa sổ, cửa ra vào và đèn đường phát sáng (vẽ sau lớp tối nên thật sự sáng).
+- Ngôn linh có tương tác riêng khi chạm: Hazu đỏ mặt, hoa anh đào bay; Asahi tỏa nắng, mỗi ngày tặng 1 cánh hoa; Kumo rắc mưa nhỏ.
+- Xác nhận nhập gộp dữ liệu hoạt động đúng (chỉ test cũ dùng trùng mã sự kiện).

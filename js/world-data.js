@@ -22,18 +22,22 @@ JP.worldData = (() => {
   }
   const B = (x, y, w, h, hgt, roof, wl, wr, extra) => Object.assign({k: "b", x, y, w, h, hgt, col: [roof, wl, wr]}, extra);
   const streetObjs = [
-    B(2, 4, 6, 5, 2.3, "#f08ea6", "#f6dcc4", "#e6c4a4", {sign: "みせ", door: 3, wins: [1, 4.5], i: {t: "Tiệm thư của Mochi. Cửa ở ngay phía dưới."}, name: "Tiệm Mochi"}),
-    B(10, 4, 5, 5, 2.0, "#8aa7d8", "#ece4f3", "#d6cbe6", {door: 2, doorLocked: true, wins: [0.1, 3.4], sign: "うち", i: {v: "n5-uchi", t: "Nhà của Bà Hanae. Cửa đang đóng, tập 1 sẽ mở."}, name: "Nhà Bà Hanae"}),
-    B(18, 4, 7, 5, 2.1, "#6fcf97", "#f8f8f0", "#e4e4d8", {sign: "コンビニ", door: 2, wins: [0.1, 4.4, 5.4], glow: true, name: "Konbini", i: {t: "Cửa hàng tiện lợi (コンビニ). Mở cả ngày lẫn đêm."}}),
+    B(2, 4, 6, 5, 2.3, "#f08ea6", "#f6dcc4", "#e6c4a4", {sign: "みせ", door: 3, wins: [1, 4.5], noren: "#3f6fb5", lanterns: 4, pots: [1.2, 5.2], bunting: true, i: {t: "Tiệm thư của Mochi. Cửa ở ngay phía dưới."}, name: "Tiệm Mochi"}),
+    B(10, 4, 5, 5, 2.0, "#8aa7d8", "#ece4f3", "#d6cbe6", {door: 2, doorLocked: true, wins: [0.1, 3.4], sign: "うち", engawa: true, lanterns: 3, pots: [0.6, 4.2], i: {v: "n5-uchi", t: "Nhà của Bà Hanae. Cửa đang đóng, tập 1 sẽ mở."}, name: "Nhà Bà Hanae"}),
+    B(18, 4, 7, 5, 2.1, "#6fcf97", "#f8f8f0", "#e4e4d8", {sign: "コンビニ", door: 2, wins: [0.1, 4.4, 5.4], glow: true, lanterns: 5, bunting: true, name: "Konbini", i: {t: "Cửa hàng tiện lợi (コンビニ). Mở cả ngày lẫn đêm."}}),
     /* nhà dân phía nam (trang trí) */
-    B(2, 14, 4, 4, 1.8, "#e9b872", "#f3e3c8", "#e0cca8", {wins: [1.3], i: {t: "Nhà dân. Chưa có ai ra mở cửa."}, name: "Nhà dân"}),
+    B(2, 14, 4, 4, 1.8, "#e9b872", "#f3e3c8", "#e0cca8", {wins: [1.3], pots: [0.8], lanterns: 2, i: {t: "Nhà dân. Chưa có ai ra mở cửa."}, name: "Nhà dân"}),
     B(23, 14, 4, 4, 1.8, "#a98fd0", "#efe6f7", "#dccfe9", {wins: [1.3], i: {t: "Nhà dân. Đèn sáng khi trời tối."}, name: "Nhà dân"}),
     /* Cây Ngôn */
     {k: "t", big: true, x: 14, y: 15, w: 2, h: 2, hgt: 3.6, solid: true, name: "Cây Ngôn", i: {act: "tree", t: "Cây Ngôn (言の木): mỗi chiếc lá là một từ bạn đã trả lời đúng trong app."}},
     {k: "f", x: 11, y: 17, w: 2, h: 1, hgt: 0.5, col: ["#c99a6a", "#a97c4e", "#8f6840"], solid: true, emoji: "", name: "Ghế đá", i: {t: "Ghế đá dưới Cây Ngôn."}},
     {k: "f", x: 17, y: 17, w: 2, h: 1, hgt: 0.5, col: ["#c99a6a", "#a97c4e", "#8f6840"], solid: true, name: "Ghế đá", i: {t: "Ghế đá dưới Cây Ngôn."}},
     {k: "f", x: 9, y: 8, w: 1, h: 1, hgt: 0.9, col: ["#e06a6a", "#c85555", "#b04848"], solid: true, emoji: "📮", name: "Hòm thư", i: {v: "w-posuto"}},
-    {k: "f", x: 27, y: 8, w: 1, h: 1, hgt: 1.6, col: ["#6aa8e0", "#5590c8", "#4880b0"], solid: true, emoji: "🚏", name: "Biển bến xe", i: {v: "w-eki", t: "Gần cổng ra thị trấn."}},
+    {k: "f", x: 27, y: 8, w: 1, h: 1, hgt: 1.6, col: ["#6aa8e0", "#5590c8", "#4880b0"], solid: true, name: "Biển chỉ hướng ga", i: {v: "w-eki", t: "Biển chỉ hướng ra nhà ga (えき), ở phía ngoài cổng đông."}},
+    {k: "f", x: 24, y: 8, w: 1, h: 1, hgt: 1.5, col: ["#f0d6d6", "#d94a4a", "#b83838"], solid: true, name: "Máy bán hàng", i: {t: "Máy bán hàng tự động (じどうはんばいき). Chưa cần dùng."}},
+    {k: "f", x: 17, y: 8, w: 1, h: 1, hgt: 0.6, col: ["#aaa", "#888", "#777"], solid: false, name: "Xe đạp", i: {t: "Xe đạp của ai đó dựa cạnh Konbini."}},
+    {k: "f", x: 10, y: 13, w: 1, h: 1, hgt: 1.0, col: ["#bbb", "#999", "#888"], solid: true, name: "Đèn lồng đá", i: {t: "Đèn lồng đá (とうろう). Tối đến thì sáng."}},
+    {k: "f", x: 20, y: 13, w: 1, h: 1, hgt: 1.0, col: ["#bbb", "#999", "#888"], solid: true, name: "Đèn lồng đá", i: {t: "Đèn lồng đá (とうろう). Tối đến thì sáng."}},
     /* cột đèn, cây, hoa */
     {k: "l", x: 6, y: 12}, {k: "l", x: 16, y: 12}, {k: "l", x: 26, y: 12}, {k: "l", x: 9, y: 9}, {k: "l", x: 17, y: 9},
     {k: "t", x: 1, y: 2}, {k: "t", x: 3, y: 1}, {k: "t", x: 9, y: 2}, {k: "t", x: 20, y: 2}, {k: "t", x: 26, y: 2}, {k: "t", x: 1, y: 12}, {k: "t", x: 1, y: 19},
@@ -49,8 +53,8 @@ JP.worldData = (() => {
   const streetPortals = [
     {x: 5, y: 9, to: "home", tx: 5.5, ty: 7.5},
     {x: 20, y: 9, to: "konbini", tx: 6.5, ty: 7.5},
-    {x: 29, y: 10, msg: "Lối ra khỏi thị trấn: các khu khác (N5 tiếp theo) sẽ mở ở phiên bản sau."},
-    {x: 29, y: 11, msg: "Lối ra khỏi thị trấn: các khu khác (N5 tiếp theo) sẽ mở ở phiên bản sau."},
+    {x: 29, y: 10, msg: "Lối ra khỏi thị trấn, hướng nhà ga (えき). Các khu khác sẽ mở ở phiên bản sau."},
+    {x: 29, y: 11, msg: "Lối ra khỏi thị trấn, hướng nhà ga (えき). Các khu khác sẽ mở ở phiên bản sau."},
     {x: 12, y: 9, msg: "Nhà Bà Hanae đang khóa. Cửa sẽ mở trong tập 1."}
   ];
 
@@ -95,5 +99,11 @@ JP.worldData = (() => {
     home: {id: "home", name: "Nhà–tiệm Mochi", rows: home, objs: homeObjs, portals: homePortals, spawn: [5.5, 7.2], indoor: true, floor: "wood"},
     konbini: {id: "konbini", name: "Konbini", rows: kon, objs: konObjs, portals: konPortals, spawn: [6.5, 7.2], indoor: true, floor: "kon"}
   };
-  return {scenes, order: ["street", "home", "konbini"]};
+  /* Lịch sinh hoạt: theo giờ trong ngày [bình minh, ban ngày, hoàng hôn, ban đêm]. Mỗi NPC luôn có mặt (để tập 1 chơi được mọi giờ). */
+  const schedule = {
+    mio: [{x: 13, y: 14, act: "đang quét lá dưới Cây Ngôn"}, {x: 17, y: 14, act: "đang ngắm Cây Ngôn"}, {x: 13, y: 18, act: "đang ngồi nghỉ ở ghế đá"}, {x: 19, y: 15, act: "đang ngắm sao", sleepy: false}],
+    hanae: [{x: 13, y: 9, act: "đang tưới hoa trước nhà"}, {x: 15, y: 9, act: "đang tản bộ"}, {x: 14, y: 9, act: "đang ngắm hoàng hôn"}, {x: 13, y: 9, act: "buồn ngủ rồi", sleepy: true}],
+    kenta: [{x: 8, y: 3, act: "đang xếp bánh lên giá"}, {x: 11, y: 7, act: "đang trông quầy"}, {x: 11, y: 7, act: "đang trông quầy"}, {x: 9, y: 7, act: "đang ngáp", sleepy: true}]
+  };
+  return {scenes, schedule, order: ["street", "home", "konbini"]};
 })();
