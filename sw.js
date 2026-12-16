@@ -2,7 +2,7 @@
    - Lần đầu mở: tải và lưu mọi tệp trong APP_FILES.
    - Khi mở lại: trả tệp từ bộ nhớ đệm ngay (nhanh, chạy offline), đồng thời kiểm tra bản mới khi có mạng.
    - Phiên bản mới: tăng CACHE_VERSION. App hiện thanh "Cập nhật ngay"; dữ liệu học tập (IndexedDB) không bị ảnh hưởng. */
-const CACHE_VERSION = "w0.5.0";
+const CACHE_VERSION = "w0.5.1";
 const CACHE = "nhugnihon-world-" + CACHE_VERSION;
 const APP_FILES = [
   "./", "index.html", "manifest.webmanifest", "css/app.css",
