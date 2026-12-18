@@ -28,6 +28,9 @@ JP.mascot = (() => {
     if (kind === "think") return open(x => dot(x, .6, -2)) + p(`M80 ${y - 17}L99 ${y - 17}`, "none", 2.8, C.eye) + p(`M141 ${y - 21}Q151 ${y - 26} 161 ${y - 19}`, "none", 2.8, C.eye);
     if (kind === "kind") return open(x => dot(x)) + p(`M80 ${y - 14}Q89 ${y - 18} 98 ${y - 20}`, "none", 2.8, C.eye) + p(`M142 ${y - 20}Q151 ${y - 18} 160 ${y - 14}`, "none", 2.8, C.eye);
     if (kind === "read") return open(x => dot(x, -1, 5));
+    if (kind === "wow") return open(x => dot(x, 0, 0, 1.22)) + p(`M80 ${y - 20}Q89 ${y - 27} 98 ${y - 21}`, "none", 2.8, C.eye) + p(`M142 ${y - 21}Q151 ${y - 27} 160 ${y - 20}`, "none", 2.8, C.eye);
+    if (kind === "sad") return open(x => dot(x, 0, 3, 1.1)) + p(`M80 ${y - 12}Q89 ${y - 15} 99 ${y - 22}`, "none", 2.8, C.eye) + p(`M141 ${y - 22}Q151 ${y - 15} 160 ${y - 12}`, "none", 2.8, C.eye) + el(104, y + 16, 3, 5, "#9fd8f2", 'opacity=".9"');
+    if (kind === "shy") return open(x => dot(x, -2, 4, 0.9));
     if (kind === "shine") return open(x => dot(x, 0, 0, 1.16));
     return open(x => dot(x));
   }
@@ -38,6 +41,7 @@ JP.mascot = (() => {
       open: p(`M109 ${y + 32}Q120 ${y + 30} 131 ${y + 32}Q129 ${y + 47} 120 ${y + 47}Q111 ${y + 47} 109 ${y + 32}Z`, "#8E3F59", 2.4, C.eye) + el(120, y + 43, 6, 3, "#F59AB0"),
       o: el(120, y + 37, 4.2, 4.8, "#8E3F59", `stroke="${C.eye}" stroke-width="2"`),
       soft: p(`M113 ${y + 35}Q120 ${y + 39} 127 ${y + 35}`, "none", 2.8, C.eye),
+      frown: p(`M110 ${y + 40}Q120 ${y + 31} 130 ${y + 40}`, "none", 3, C.eye),
       calm: p(`M114 ${y + 35}Q117 ${y + 39} 120 ${y + 35}Q123 ${y + 39} 126 ${y + 35}`, "none", 2.4, C.eye)
     }[mouth];
     return el(72, y + 15, 12, 7.5, C.blush, 'opacity=".5"') + el(168, y + 15, 12, 7.5, C.blush, 'opacity=".5"') + eyes(eye)
@@ -88,6 +92,14 @@ JP.mascot = (() => {
     review: ["đang cầm thẻ ôn", "shine", "smile", () => ({arm: flash(94, CHEST + 8, -11, "ア") + flash(146, CHEST + 8, 11, "山") + hold(55, 22)})],
     rest: ["đang ngủ", "sleep", "calm", () => ({arm: arms([8, 24], [-8, 24]), back: el(120, 214, 98, 15, C.lavl, `stroke="${C.lav}" stroke-width="2.4"`), front: `<g fill="${C.lavd}" font-weight="800"><text x="184" y="58" font-size="19">z</text><text x="200" y="40" font-size="25">z</text><text x="218" y="20" font-size="31">Z</text></g>`, tilt: -6})],
     cheer: ["đang cổ vũ", "wink", "open", () => ({arm: p("M216 124L220 54", "none", 5, C.lavd) + p("M220 54L180 64L218 82Z", C.lav, 2.4, C.lavd) + star(207, 66, 7, "#fff") + arms([-24, -18], [26, -36]), front: p("M28 78L14 70M32 62L24 48M46 56L44 40", "none", 3.4, C.gold)})],
+    stand: ["đứng", "open", "smile", () => ({arm: rest()})],
+    joy: ["rất vui", "happy", "open", () => ({arm: arms([-9, 25], [9, 25]), front: star(30, 64, 13, C.gold) + star(212, 58, 10, C.lav)})],
+    wow: ["ngạc nhiên", "wow", "o", () => ({arm: arms([-24, -10], [24, -10]), front: mark(205, 62, 40, C.gold).replace("?", "!")})],
+    sad: ["buồn", "sad", "frown", () => ({arm: rest()})],
+    shy: ["xấu hổ", "shy", "soft", () => ({arm: arms([-4, -22], [4, -22]), front: el(72, 150, 12, 8, C.blush, 'opacity=".45"') + el(168, 150, 12, 8, C.blush, 'opacity=".45"')})],
+    sleepy: ["buồn ngủ", "sleep", "calm", () => ({arm: rest(), front: `<text x="196" y="62" font-size="30" font-weight="800" fill="${C.lav}">z</text><text x="212" y="36" font-size="22" font-weight="800" fill="${C.lav}">z</text>`})],
+    wink: ["nháy mắt", "wink", "smile", () => ({arm: arms([-9, 25], [34, -30]), front: star(214, 70, 9, C.gold)})],
+    love: ["yêu thích", "shine", "smile", () => ({arm: arms([-4, -20], [4, -20]), front: heart(206, 62, 13, C.blush) + heart(36, 76, 8, C.body) + heart(214, 100, 6, C.blush)})],
     award: ["đội vương miện", "shine", "smile", () => ({arm: medal() + arms([-14, 14], [14, 14]), front: crown() + star(30, 70, 12, C.gold) + star(214, 150, 10, C.gold)})]
   };
 

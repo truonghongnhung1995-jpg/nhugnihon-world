@@ -37,6 +37,11 @@ JP.worldArt = (() => {
   const chochin = (e, sx, sy, glow) => { const c = e.c; c.strokeStyle = "#5a3a40"; c.lineWidth = 1; c.beginPath(); c.moveTo(sx, sy - 6); c.lineTo(sx, sy - 2); c.stroke(); c.fillStyle = "#d94a3a"; c.beginPath(); c.ellipse(sx, sy + 5, 6, 8, 0, 0, 7); c.fill(); c.fillStyle = "rgba(255,255,255,.35)"; c.beginPath(); c.ellipse(sx - 2, sy + 2, 1.8, 4, 0, 0, 7); c.fill(); c.fillStyle = "#6a2a24"; c.fillRect(sx - 3, sy - 3, 6, 2); c.fillRect(sx - 3, sy + 12, 6, 2); if (glow) e.glow(sx, sy + 5, 28, "255,200,120", 0.55); };
   function bldgExtra(e, o, rev, lit) {
     const c = e.c;
+    /* khung gỗ lộ ra: dầm mái, cột góc, nền đá */
+    { const H = o.hgt * 35, INK = "rgba(52,30,22,.95)", WD = "#8a5a38";
+      e.faceL(o, () => { c.fillStyle = INK; c.fillRect(-0.05, 0, o.w + 0.1, 7); c.fillStyle = "#9a9aa8"; if (o.door != null) { c.fillRect(-0.03, 0, o.door + 0.03, 5); c.fillRect(o.door + 1, 0, o.w - o.door - 1 + 0.03, 5); } else c.fillRect(-0.03, 0, o.w + 0.06, 5);
+        c.fillStyle = INK; c.fillRect(-0.06, 0, 0.12, H); c.fillRect(o.w - 0.06, 0, 0.12, H); c.fillRect(-0.05, H - 11, o.w + 0.1, 11); c.fillStyle = WD; c.fillRect(-0.03, H - 9, o.w + 0.06, 6); c.fillStyle = "rgba(255,220,170,.45)"; c.fillRect(-0.03, H - 4, o.w + 0.06, 1.3); c.fillStyle = WD; c.fillRect(-0.035, 0, 0.07, H); });
+      e.faceR(o, () => { c.fillStyle = INK; c.fillRect(-0.05, 0, o.h + 0.1, 6); c.fillRect(-0.05, H - 11, o.h + 0.1, 11); c.fillStyle = "#6e4a30"; c.fillRect(-0.03, H - 9, o.h + 0.06, 6); }); }
     /* engawa (hiên gỗ) */
     if (o.engawa) { const y0 = o.y + o.h; e.poly([e.P(o.x, y0, 0.14), e.P(o.x + o.w, y0, 0.14), e.P(o.x + o.w, y0 + 0.5, 0.14), e.P(o.x, y0 + 0.5, 0.14)], "#c89a68", "rgba(70,40,20,.35)"); e.poly([e.P(o.x, y0 + 0.5, 0), e.P(o.x + o.w, y0 + 0.5, 0), e.P(o.x + o.w, y0 + 0.5, 0.14), e.P(o.x, y0 + 0.5, 0.14)], "#8f6a40"); }
     /* noren trước cửa */

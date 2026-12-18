@@ -4,7 +4,7 @@ JP.views.world = (root) => {
   const u = JP.u, S = JP.S, W = JP.world, FX = JP.worldFx, M = JP.magic, Q = JP.story, MT = JP.worldMeta;
   const saved = S.settings.world || {};
   const ic = {
-    menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', magic: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>',
+    menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', zoom: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.2-4.2M8.5 11h5M11 8.5v5"/>', magic: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>',
     bag: '<path d="M6 8h12l1 12H5zM9 8V6a3 3 0 016 0v2"/>', book: '<path d="M5 4h10a3 3 0 013 3v13H8a3 3 0 01-3-3zM8 4v13"/>', pause: '<path d="M8 5v14M16 5v14"/>', map: '<path d="M9 4l-5 2v14l5-2 6 2 5-2V4l-5 2zM9 4v14M15 6v14"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>'
   };
   const I = n => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic[n]}</svg>`;
@@ -15,7 +15,7 @@ JP.views.world = (root) => {
       <span class="wd-right"><button class="wd-btn" id="wdMBtn" aria-label="Mở phép ngôn ngữ">${I("magic")}</button><button class="wd-btn" id="wdBBtn" aria-label="Mở túi">${I("bag")}</button><button class="wd-btn" id="wdJBtn" aria-label="Mở nhật ký nhiệm vụ">${I("book")}</button><button class="wd-btn" id="wdPBtn" aria-label="Tạm dừng và tùy chọn">${I("pause")}</button></span></div>
     <button class="wd-mini" id="wdMini" aria-label="Bản đồ nhỏ, bấm để phóng to"><canvas id="wdMiniCv" width="132" height="132"></canvas></button>
     <div class="wd-joy" id="wdJoy" aria-label="Cần điều khiển: kéo để đi" role="application"><div class="wd-knob" id="wdKnob"></div></div>
-    <button class="wd-act" id="wdAct" hidden aria-label="Chạm vật ở gần">E</button>
+    <button class="wd-zoom" id="wdZ" aria-label="Đổi cỡ nhìn: gần hoặc toàn cảnh">${I("zoom")}</button><button class="wd-act" id="wdAct" hidden aria-label="Chạm vật ở gần">E</button>
     <div class="wd-card" id="wdCard" hidden role="status" aria-live="polite"></div>
     <div class="wd-toast" id="wdToast" hidden role="status"></div>
     <div class="wd-journal wd-panel" id="wdJ" hidden role="dialog" aria-label="Nhật ký nhiệm vụ"></div>
@@ -23,9 +23,9 @@ JP.views.world = (root) => {
     <div class="wd-magic" id="wdM" hidden role="dialog" aria-label="Phép ngôn ngữ"></div>
     <div class="wd-pause" id="wdP" hidden role="dialog" aria-label="Tạm dừng"></div>
     <nav class="wd-menu" id="wdMenu" hidden aria-label="Menu học tập">
-      <a href="#home">Trang chủ</a><a href="#study">Học</a><a href="#vocab">Từ vựng</a><a href="#ontap">Ôn tập</a><a href="#practice">Luyện tập</a><a href="#games">Trò chơi</a><a href="#profile">Hồ sơ</a>
+      <a href="#world3d">Thế giới 3D (thử nghiệm)</a><a href="#home">Trang chủ</a><a href="#study">Học</a><a href="#vocab">Từ vựng</a><a href="#ontap">Ôn tập</a><a href="#practice">Luyện tập</a><a href="#games">Trò chơi</a><a href="#profile">Hồ sơ</a>
     </nav>
-    <p class="wd-help muted small" id="wdHelp">WASD / mũi tên để đi · E chạm vật · ✨ Phép ngôn ngữ · điện thoại: kéo cần bên trái.</p>
+    <p class="wd-help muted small" id="wdHelp">Kéo cần trái để đi · chạm E để tương tác · mở sách Phép để nói tiếng Nhật</p>
   </div>`;
   document.body.classList.add("world-playing");
   const helpT = setTimeout(() => { const h = u.$("#wdHelp", root); if (h) h.hidden = true; }, 9000);
@@ -125,15 +125,17 @@ JP.views.world = (root) => {
     let body = "";
     if (bagTab === "items") {
       const items = Object.keys(wf.bag).filter(k => wf.bag[k] > 0);
-      body = `<p class="wd-petal"><b>${m.petals}</b> cánh hoa</p>` + (items.length ? `<ul class="wd-items">${items.map(k => `<li><span class="wd-ico">${M.NOUNS[k].em}</span><span class="jp" lang="ja">${M.NOUNS[k].ja}</span> <span class="muted small">${M.NOUNS[k].vi}</span> <b>×${wf.bag[k]}</b></li>`).join("")}</ul><p class="muted small">Nói 「${"おちゃ"}を のみます」 hoặc 「パンを たべます」 trong Phép ngôn ngữ để dùng.</p>` : `<p class="muted">Túi đang trống. Đến Konbini và nói 「パンを かいます」.</p>`) + `<p class="muted small">Lá thư: ${Q.state().letter ? "Mochi đang giữ" : "chưa nhặt"}.</p>`;
+      body = `<p class="wd-petal"><b>${m.petals}</b> cánh hoa</p><div class="wd-slots">${Array.from({length: 12}, (_, i) => items[i] ? `<button class="wd-slot has" data-it="${items[i]}" aria-label="${M.NOUNS[items[i]].ja} ${M.NOUNS[items[i]].vi} x${wf.bag[items[i]]}"><canvas width="64" height="64" data-ic="${items[i]}"></canvas><span class="n">${wf.bag[items[i]]}</span><small class="jp" lang="ja">${M.NOUNS[items[i]].ja}</small></button>` : `<div class="wd-slot"></div>`).join("")}</div><p class="wd-itd muted small" id="wdItd">${items.length ? "Chạm một ô để xem tên. Nói 「おちゃを のみます」 hoặc 「パンを たべます」 trong sách Phép để dùng." : "Túi đang trống. Đến Konbini và nói 「パンを かいます」 để mua."}</p>`;
     } else if (bagTab === "koto") {
-      body = `<p class="muted small">Ngôn linh là linh hồn của những lời bạn đã học. Chọn một bạn đồng hành đi theo Mochi, chạm vào bạn ấy ngoài phố để chơi.</p><div class="wd-kotos">${FX.KOTO_IDS.map(id => { const k = FX.KOTO[id], ok = un[id]; return `<div class="wd-koto ${ok ? "" : "lock"}" data-k="${id}"><canvas width="96" height="96" data-kc="${id}" aria-label="${ok ? k.name : "Chưa mở"}"></canvas><b>${ok ? k.name : "???"}</b><span class="jp" lang="ja">${ok ? k.ja : "・・・"}</span><span class="muted small">${ok ? k.vi : "Chưa mở khóa"}</span><span class="small">${ok ? k.desc : k.src}</span>${ok ? `<button class="btn small ${m.comp === id ? "primary" : ""}" data-comp="${id}">${m.comp === id ? "Đang đồng hành" : "Chọn đồng hành"}</button>` : ""}</div>`; }).join("")}</div><p class="muted small">Dữ liệu: Cây Ngôn đang có ${info.leaves} lá, ${info.bloom} hoa (từ lịch sử học thật).</p>`;
+      body = `<p class="muted small">Ngôn linh là linh hồn của những lời bạn đã học. Chọn một bạn đồng hành đi theo Mochi, chạm vào bạn ấy ngoài phố để chơi.</p><div class="wd-kotos">${FX.KOTO_IDS.map(id => { const k = FX.KOTO[id], ok = un[id]; return `<div class="wd-koto ${ok ? "" : "lock"}" data-k="${id}" style="--kc:${({arigatou: "#ff8fb0", ohayou: "#ffb92e", konnichiwa: "#6cc3ef"})[id]}"><canvas width="96" height="96" data-kc="${id}" aria-label="${ok ? k.name : "Chưa mở"}"></canvas><b>${ok ? k.name : "???"}</b><span class="jp" lang="ja">${ok ? k.ja : "・・・"}</span><span class="muted small">${ok ? k.vi : "Chưa mở khóa"}</span><span class="small">${ok ? k.desc : k.src}</span>${ok ? `<button class="btn small ${m.comp === id ? "primary" : ""}" data-comp="${id}">${m.comp === id ? "Đang đồng hành" : "Chọn đồng hành"}</button>` : ""}</div>`; }).join("")}</div><p class="muted small">Dữ liệu: Cây Ngôn đang có ${info.leaves} lá, ${info.bloom} hoa (từ lịch sử học thật).</p>`;
     } else {
       body = `<p class="wd-petal"><b>${m.petals}</b> cánh hoa · kiếm thêm bằng hoàn thành Tập 1 hoặc gặp mèo may mắn ngoài phố</p>` + Object.entries(MT.DECOR).map(([slot, list]) => `<h4>${MT.SLOT_VI[slot]}</h4><div class="wd-dec">${[{id: null, vi: "Trống", cost: 0}].concat(list).map(it => { const own = !it.id || m.owned.includes(slot + ":" + it.id), on = (m.decor[slot] || null) === it.id; return `<button class="btn small ${on ? "primary" : ""}" data-slot="${slot}" data-did="${it.id || ""}">${u.esc(it.vi)}${own ? "" : ` · ${it.cost} 🌸`}</button>`; }).join("")}</div>`).join("") + `<p class="muted small">Vào tiệm Mochi để xem món đã đặt.</p>`;
     }
     bagPanel.innerHTML = `<button class="wd-x" aria-label="Đóng túi">×</button><div class="wd-tabs" role="tablist">${tabs.map(([k, t]) => `<button role="tab" aria-selected="${bagTab === k}" data-tab="${k}">${t}</button>`).join("")}</div><div class="wd-bb">${body}</div>`;
     u.$(".wd-x", bagPanel).onclick = () => { bagPanel.hidden = true; stopK(); };
     u.$$("[data-tab]", bagPanel).forEach(b => b.onclick = () => { bagTab = b.dataset.tab; drawBag(); });
+    u.$$("[data-ic]", bagPanel).forEach(cv => { FX.prop(cv.getContext("2d"), cv.dataset.ic, 32, 50, 0, 1.9); });
+    u.$$("[data-it]", bagPanel).forEach(b => b.onclick = () => { const k = b.dataset.it, N = M.NOUNS[k], d = u.$("#wdItd", bagPanel); if (d) d.textContent = `${N.ja} · ${N.vi} ×${wf.bag[k]}`; FX.play("soft"); });
     u.$$("[data-comp]", bagPanel).forEach(b => b.onclick = () => { MT.setComp(MT.get().comp === b.dataset.comp ? null : b.dataset.comp); FX.play("leaf"); drawBag(); });
     u.$$("[data-slot]", bagPanel).forEach(b => b.onclick = () => {
       const slot = b.dataset.slot, id = b.dataset.did || null;
@@ -143,6 +145,7 @@ JP.views.world = (root) => {
     if (bagTab === "koto") { const cs = u.$$("[data-kc]", bagPanel), t0 = performance.now(); const loop = () => { if (bagPanel.hidden || bagTab !== "koto") return; const t = (performance.now() - t0) / 1000; cs.forEach(c => { const x = c.getContext("2d"); x.clearRect(0, 0, 96, 96); const id = c.dataset.kc, ok = un[id]; if (ok) FX.koto(x, id, 48, 52, t, 1.5, ""); else { x.save(); x.globalAlpha = 0.25; x.filter = "brightness(0)"; FX.koto(x, id, 48, 52, 0, 1.5, ""); x.restore(); } }); kraf = requestAnimationFrame(loop); }; loop(); }
   };
   u.$("#wdBBtn", root).onclick = () => toggle("bag", drawBag);
+  let wide = false; u.$("#wdZ", root).onclick = () => { wide = !wide; g.setZoom(wide ? 0.66 : 1); FX.play("soft"); };
   /* ---------- Tạm dừng và tùy chọn ---------- */
   const pausePanel = panels.pause;
   const drawPause = () => {
@@ -163,15 +166,17 @@ JP.views.world = (root) => {
   const resume = () => { pausePanel.hidden = true; g.pause(false); };
   u.$("#wdPBtn", root).onclick = () => pausePanel.hidden ? doPause() : resume();
   /* ---------- Hội thoại ---------- */
-  let dlg = null;
-  const closeDlg = () => { dlg = null; g.st.frozen = false; hideCard(); };
+  let dlg = null, porRaf = 0;
+  const closeDlg = () => { dlg = null; cancelAnimationFrame(porRaf); card.classList.remove("dlg"); g.st.frozen = false; hideCard(); };
   const drawDlg = () => {
     const node = dlg.tree[dlg.node], np = Q.NPC[dlg.id], f = MT.friend(dlg.id);
-    card.innerHTML = `<p class="eyebrow">${u.esc(np.name)} <span class="wd-heart">${hearts(f.level)}</span>${dlg.act ? ` · <span class="muted">${u.esc(dlg.act)}</span>` : ""}</p><p class="jp wd-ja" lang="ja">${u.esc(node.npc)}</p>
+    card.classList.add("dlg"); card.innerHTML = `<div class="wd-dh"><canvas class="wd-por" id="wdPor" width="112" height="112" aria-label="Chân dung ${u.esc(np.name)}"></canvas><div class="wd-dn"><p class="wd-name">${u.esc(np.name)} <span class="wd-heart">${hearts(f.level)}</span></p>${dlg.act ? `<p class="muted small">${u.esc(dlg.act)}</p>` : ""}</div></div>
+      <div class="wd-say"><p class="jp wd-ja" lang="ja">${u.esc(node.npc)}</p>
       <p class="muted small" ${dlg.help ? "" : "hidden"}>${u.esc(node.vi)}</p>
-      <div class="row wrap">${JP.ui.spk(node.npc, "Nghe")}${dlg.help ? "" : `<button class="btn small ghost" id="wdHelp2">Xem nghĩa</button>`}</div>
+      <div class="row wrap">${JP.ui.spk(node.npc, "Nghe")}${dlg.help ? "" : `<button class="btn small ghost" id="wdHelp2">Xem nghĩa</button>`}</div></div>
       ${dlg.msg ? `<p class="wd-wrong" role="alert">${u.esc(dlg.msg)}</p>` : ""}
       <div class="wd-opts">${node.options.map((o, i) => `<button class="btn jp" data-opt="${i}">${u.esc(o[0])}${dlg.help ? `<small class="muted"> ${u.esc(o[1])}</small>` : ""}</button>`).join("")}</div>`;
+    { const pc = u.$("#wdPor", card); if (pc) { cancelAnimationFrame(porRaf); let first = true; const lp = () => { if (!pc.isConnected || !dlg || (!first && card.hidden)) return; first = false; JP.worldChar.portrait(pc, dlg.id, dlg.msg ? "" : "happy"); porRaf = requestAnimationFrame(lp); }; lp(); } }
     card.hidden = false; clearTimeout(cardTimer);
     const hb = u.$("#wdHelp2", card); if (hb) hb.onclick = () => { dlg.help = true; drawDlg(); };
     u.$$("[data-opt]", card).forEach(b => b.onclick = () => pick(+b.dataset.opt));

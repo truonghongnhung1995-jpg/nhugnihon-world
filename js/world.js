@@ -46,7 +46,7 @@ JP.world = (() => {
       dpr = Math.min(2, window.devicePixelRatio || 1);
       const r = canvas.getBoundingClientRect(); w = Math.max(200, r.width); h = Math.max(200, r.height);
       canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
-      zoom = Math.max(0.7, Math.min(1.4, w / 720 * 1.15)) * (S && S.indoor ? 1.05 : 1);
+      zoom = (S && S.indoor ? (w < 520 ? 0.92 : 1.1) : (w < 520 ? 1.12 : Math.max(0.8, Math.min(1.4, w / 720 * 1.15)))) * (st.zoomK || 1);
     }
     function input() {
       let ix = (keys.d || keys.ArrowRight ? 1 : 0) - (keys.a || keys.ArrowLeft ? 1 : 0), iy = (keys.s || keys.ArrowDown ? 1 : 0) - (keys.w || keys.ArrowUp ? 1 : 0);
@@ -146,6 +146,8 @@ JP.world = (() => {
       }
       const [px, py] = st.look ? proj(st.look.x, st.look.y) : proj(st.x, st.y), k = 1 - Math.pow(0.0015, dt * (st.look ? 0.6 : 1));
       camX += (px - camX) * k; camY += (py - camY) * k;
+      { const vx = w / 2 / zoom, vy = h / 2 / zoom, x0 = proj(0, N)[0], x1 = proj(M, 0)[0], y0 = proj(0, 0)[1], y1 = proj(M, N)[1], cl = (v, lo, hi) => lo < hi ? Math.max(lo, Math.min(hi, v)) : (lo + hi) / 2;
+        camX = cl(camX, x0 + vx * 0.62, x1 - vx * 0.62); camY = cl(camY, y0 + vy * 0.55, y1 - vy * 0.7); }
       /* cửa và thông báo */
       const cx = Math.floor(st.x), cy = Math.floor(st.y); let onMsg = null;
       for (const p of portals) if (p.x === cx && p.y === cy) {
@@ -177,6 +179,15 @@ JP.world = (() => {
     const E = {c: ctx, P, poly, shade, st, proj, glow: (...a) => glow(...a), rr: FX.rr, box: (...a) => box(...a), faceL: (...a) => faceL(...a), faceR: (...a) => faceR(...a), get night() { return night(); }, get rev() { return st.rev; }};
     function winRect(u, base, ww, hh, lit, open) {
       const ok = open === true ? 1 : +open || 0;
+      if (S.indoor) {
+        const tod = st.tod, g = ctx.createLinearGradient(0, base + hh, 0, base); g.addColorStop(0, ["#ffe2c8", "#d6efff", "#ffc9a0", "#222a66"][tod]); g.addColorStop(1, ["#ffd0b8", "#a9dcff", "#ff9f78", "#141a45"][tod]);
+        ctx.fillStyle = "#7a5030"; ctx.fillRect(u - 0.06, base - 3, ww + 0.12, hh + 6); ctx.fillStyle = g; ctx.fillRect(u, base, ww, hh);
+        if (tod === 3) { ctx.fillStyle = "#f4f1d8"; ctx.beginPath(); ctx.arc(u + ww * 0.7, base + hh * 0.68, 3.4, 0, 7); ctx.fill(); } else { ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.beginPath(); ctx.ellipse(u + ww * 0.35, base + hh * 0.7, ww * 0.18, 3.4, 0, 0, 7); ctx.fill(); }
+        ctx.strokeStyle = "#7a5030"; ctx.lineWidth = 0.035; ctx.beginPath(); ctx.moveTo(u + ww / 2, base); ctx.lineTo(u + ww / 2, base + hh); ctx.moveTo(u, base + hh / 2); ctx.lineTo(u + ww, base + hh / 2); ctx.moveTo(u + ww / 4, base); ctx.lineTo(u + ww / 4, base + hh); ctx.moveTo(u + ww * 0.75, base); ctx.lineTo(u + ww * 0.75, base + hh); ctx.stroke();
+        ctx.fillStyle = "rgba(255,255,255,.22)"; ctx.fillRect(u + 0.03, base + 2, ww * 0.12, hh - 4); ctx.fillStyle = "#9a6a40"; ctx.fillRect(u - 0.1, base - 6, ww + 0.2, 3.4);
+        const cw = ww * (0.2 + 0.2 * (1 - Math.min(1, ok))); ctx.fillStyle = "rgba(255,150,185,.92)"; ctx.beginPath(); ctx.moveTo(u, base + hh); ctx.lineTo(u, base - 2); ctx.lineTo(u + cw, base - 2); ctx.quadraticCurveTo(u + cw * 0.5, base + hh * 0.5, u + cw * 0.9, base + hh); ctx.fill(); ctx.beginPath(); ctx.moveTo(u + ww, base + hh); ctx.lineTo(u + ww, base - 2); ctx.lineTo(u + ww - cw, base - 2); ctx.quadraticCurveTo(u + ww - cw * 0.5, base + hh * 0.5, u + ww - cw * 0.9, base + hh); ctx.fill();
+        return;
+      }
       ctx.fillStyle = ok > 0.5 ? "#d8f1ff" : lit ? "#ffe9a0" : "#a9d6f2"; ctx.fillRect(u, base, ww, hh);
       if (ok > 0.02) { ctx.fillStyle = "rgba(255,160,190,.85)"; ctx.fillRect(u, base, ww * (0.06 + 0.14 * ok), hh); ctx.fillRect(u + ww * (0.94 - 0.14 * ok), base, ww * (0.06 + 0.14 * ok), hh); ctx.fillStyle = `rgba(255,255,255,${0.5 * ok})`; ctx.fillRect(u + ww * 0.3, base + hh * 0.1, ww * 0.12, hh * 0.8); }
       ctx.strokeStyle = "rgba(90,60,40,.55)"; ctx.lineWidth = 0.03; ctx.strokeRect(u, base, ww, hh);
@@ -214,8 +225,8 @@ JP.world = (() => {
       box(o, tone[0], tone[1], tone[2]);
       const lit = night();
       if (S.id === "home" && o.y === 0 && o.w > o.h && hooks.decor && hooks.decor().wall) A.poster(E, o, hooks.decor().wall);
-      if (o.w > o.h) faceL(o, () => { ctx.fillStyle = "rgba(120,80,50,.25)"; ctx.fillRect(0, 0, o.w, 6); (o.wins || []).forEach(u => winRect(u, 52, 1.2, 40, true, st.winT)); });
-      else faceR(o, () => { ctx.fillStyle = "rgba(120,80,50,.25)"; ctx.fillRect(0, 0, o.h, 6); (o.wins || []).forEach(u => winRect(o.h - u - 1.2, 52, 1.2, 40, true, st.winT)); });
+      if (o.w > o.h) faceL(o, () => { JP.worldRoom.wallNorth(E, o, S, st); (o.wins || []).forEach(u => winRect(u, 52, 1.2, 40, true, st.winT)); });
+      else faceR(o, () => { JP.worldRoom.wallWest(E, o, S); (o.wins || []).forEach(u => winRect(o.h - u - 1.2, 52, 1.2, 40, true, st.winT)); });
       if (lit) (o.wins || []).forEach(u => { const p = o.w > o.h ? P(o.x + u + 0.6, o.y + o.h, 1.8) : P(o.x + o.w, o.y + o.h - u - 0.6, 1.8); glow(p[0], p[1], 50, "255,226,140", 0.35); });
     }
     function tree(o) {
@@ -238,10 +249,10 @@ JP.world = (() => {
       return (o.x * 7 + o.y * 3) % 3 === 0 ? A.sakuraTree(E, o) : A.leafTree(E, o);
     }
     function furniture(o) {
-      const [t, l, r] = o.col; if (!VEC.has(o.name)) box(o, t, l, r);
+      const [t, l, r] = o.col; if (!VEC.has(o.name) && !JP.worldRoom.SELF.has(o.name)) box(o, t, l, r);
       const qs = hooks.qs ? hooks.qs() : {};
       if (o.name === "Đèn" && st.lampT > 0.02) { const [lx, ly] = P(o.x + .5, o.y + .5, 1.5); glow(lx, ly, 160 * st.lampT, "255,225,140", 0.7 * st.lampT); }
-      if (!A.furnArt(E, o, {letter: qs.letter, lamp: st.flags.lamp, decor: hooks.decor ? hooks.decor() : {}}) && o.emoji) { const [sx, sy] = P(o.x + o.w / 2, o.y + o.h / 2, o.hgt); ctx.font = "20px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(o.emoji, sx, sy - 2); }
+      const fst = {letter: qs.letter, lamp: st.flags.lamp, decor: hooks.decor ? hooks.decor() : {}}; if (!(JP.worldRoom.furn(E, o, fst) || A.furnArt(E, o, fst)) && o.emoji) { const [sx, sy] = P(o.x + o.w / 2, o.y + o.h / 2, o.hgt); ctx.font = "20px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(o.emoji, sx, sy - 2); }
     }
     function lamp(o) {
       const [sx, sy] = P(o.x + .5, o.y + .5, 0);
@@ -251,10 +262,23 @@ JP.world = (() => {
     function npc(o) {
       if (o.npc === "neko") return A.neko(E, o);
       const L = (JP.story && JP.story.NPC[o.npc] || {look: {hair: "#444", cloth: "#888", skin: "#fdd", h: 28}}).look;
-      A.npc(E, o, L, o.mv, o.sleepy ? "sleepy" : "", hooks.marker && hooks.marker(o.npc));
+      outl(() => JP.worldChar.npc(E, o, L, o.mv, o.sleepy ? "sleepy" : "", hooks.marker && hooks.marker(o.npc)), o.x + 0.5, o.y + 0.5);
     }
-    function deco(o) { const [sx, sy] = P(o.x + .5, o.y + .5, 0); ctx.font = "18px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(o.emoji, sx, sy - 4); }
-    function mochi() { A.mochi(E, st.act, st.act ? heldOf(st.act) : null); }
+    function deco(o) { if (JP.worldRoom.deco(E, o)) return; const [sx, sy] = P(o.x + .5, o.y + .5, 0); ctx.font = "18px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(o.emoji, sx, sy - 4); }
+    /* viền mực quanh nhân vật: vẽ vào canvas nhỏ, nhuộm tối, in lệch 4 phía rồi vẽ bản chính */
+    let oc = null, tc = null;
+    function outl(fn, wx, wy) {
+      if (st.lowfx || S.indoor) return fn();
+      const k = ctx.getTransform().a || 1, [fx, fy] = P(wx, wy, 0), W0 = 150, H0 = 175, bx = fx - W0 / 2, by = fy - H0 + 30;
+      if (!oc) { oc = document.createElement("canvas"); tc = document.createElement("canvas"); }
+      const pw = Math.ceil(W0 * k), ph = Math.ceil(H0 * k); if (oc.width !== pw || oc.height !== ph) { oc.width = tc.width = pw; oc.height = tc.height = ph; }
+      const main = E.c, o2 = oc.getContext("2d"); o2.setTransform(1, 0, 0, 1, 0, 0); o2.clearRect(0, 0, pw, ph); o2.setTransform(k, 0, 0, k, -bx * k, -by * k);
+      E.c = o2; try { fn(); } finally { E.c = main; }
+      const t2 = tc.getContext("2d"); t2.setTransform(1, 0, 0, 1, 0, 0); t2.globalCompositeOperation = "copy"; t2.drawImage(oc, 0, 0); t2.globalCompositeOperation = "source-in"; t2.fillStyle = "#3a2430"; t2.fillRect(0, 0, pw, ph); t2.globalCompositeOperation = "source-over";
+      const a = ctx.globalAlpha; for (const [dx, dy] of [[1.3, 0], [-1.3, 0], [0, 1.3], [0, -1.3], [1, 1], [-1, -1], [1, -1], [-1, 1]]) ctx.drawImage(tc, 0, 0, pw, ph, bx + dx, by + dy, W0, H0);
+      ctx.drawImage(oc, 0, 0, pw, ph, bx, by, W0, H0); ctx.globalAlpha = a;
+    }
+    function mochi() { outl(() => JP.worldChar.mochi(E, st.act, st.act ? heldOf(st.act) : null), st.x, st.y); }
     function companion() {
       if (!comp.id) return;
       if (comp.fl > 0) { comp.fl -= 1 / 60; const k = Math.max(0, comp.fl / 1.6);
@@ -277,33 +301,37 @@ JP.world = (() => {
     function draw() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const t = TOD[st.tod];
-      if (S.indoor) { ctx.fillStyle = S.floor === "kon" ? "#2e3a48" : "#3b2f3f"; ctx.fillRect(0, 0, w, h); }
-      else { const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, t.sky[0]); g.addColorStop(1, t.sky[1]); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); }
+      if (S.indoor) { JP.worldRoom.bg(E, w, h, S.floor); }
+      else { JP.worldEnv.scenery(E, w, h, camX, camY, zoom); }
       ctx.save(); ctx.translate(w / 2, h / 2); ctx.scale(zoom, zoom); st.shiftC += (st.shift - st.shiftC) * 0.15; ctx.translate(-camX, -camY - 20 - st.shiftC / zoom); ctx.lineWidth = 1;
+      if (S.indoor) JP.worldRoom.slab(E, N, M, S.floor);
       for (let y = 0; y < N; y++) for (let x = 0; x < M; x++) {
         const [sx, sy] = proj(x + .5, y + .5);
         if (Math.abs(sx - camX) * zoom > w / 2 + TW * zoom || Math.abs(sy - camY) * zoom > h / 2 + 200) continue;
         const c = S.rows[y][x], col = GROUND[c] || GROUND["."];
-        diamond(x, y, col[(x + y) & 1], "rgba(0,0,0,.04)");
+        if (!JP.worldEnv.ground(E, x, y, c, S.rows, st.time)) diamond(x, y, col[(x + y) & 1], "rgba(0,0,0,.04)");
         if (c === "." && A.hash(x, y) < 0.24) { ctx.strokeStyle = "rgba(60,130,60,.45)"; ctx.lineWidth = 1.3; ctx.beginPath(); for (let q = -1; q <= 1; q++) { ctx.moveTo(sx + q * 3, sy + 2); ctx.lineTo(sx + q * 4, sy - 3 - (q ? 0 : 2)); } ctx.stroke(); }
         if (c === "#") { ctx.fillStyle = "rgba(255,255,255," + (0.14 + 0.1 * Math.sin(st.time * 2 + x + y)) + ")"; ctx.fillRect(sx - 8, sy - 1, 16, 2); }
         if (c === "=" && y === 10 && x % 3 === 0) { ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fillRect(sx - 6, sy + TH / 2 - 1, 12, 2); }
       }
       if (S.id === "home" && hooks.decor) { const d = hooks.decor(); if (d.floor) A.rug(E, d.floor); }
+      if (S.indoor) JP.worldRoom.floorLight(E, S, st);
       if (!S.indoor) {
         if (st.rev < 2) { ctx.fillStyle = `rgba(150,160,180,${[0.17, 0.08][st.rev]})`; ctx.fillRect(camX - w, camY - h, w * 2, h * 2); }
         for (const o of objs) if ((o.k === "b" || o.k === "t" || (o.k === "f" && o.hgt >= 0.9)) && Math.abs(P(o.x, o.y, 0)[0] - camX) * zoom < w) A.shadow(E, o);
       }
       /* cửa: dấu mũi tên trên vỉa hè */
       portals.forEach(p => { if (p.to) { const [sx, sy] = proj(p.x + .5, p.y + .5); ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.beginPath(); ctx.arc(sx, sy, 7 + Math.sin(st.time * 4) * 1.2, 0, 7); ctx.fill(); } });
+      let ghost = false;
       for (const o of sorted()) {
         if (o.k === "P") { mochi(); companion(); continue; }
         const r = rect(o);
         const occl = o.hgt > 1.3 && (o.k === "b" || o.k === "t" || o.k === "f") && st.x < r.x + r.w && st.y < r.y + r.h && st.x > r.x - 3 && st.y > r.y - 3;
-        ctx.globalAlpha = occl ? 0.42 : 1;
+        if (occl && o.big) ghost = true; ctx.globalAlpha = occl ? (o.big ? 1 : 0.42) : 1;
         if (o.k === "b") building(o); else if (o.k === "wall") wall(o); else if (o.k === "t") tree(o); else if (o.k === "f") furniture(o); else if (o.k === "l") lamp(o); else if (o.k === "d") deco(o); else if (o.k === "n") npc(o);
         ctx.globalAlpha = 1;
       }
+      if (ghost) { ctx.globalAlpha = 0.55; mochi(); ctx.globalAlpha = 1; }
       FX.drawParts(ctx);
       if (st.look) { const [lx, ly] = P(st.look.x, st.look.y, 0), rr3 = 18 + (st.look.ring % 0.9) * 40; ctx.strokeStyle = `rgba(255,214,90,${1 - (st.look.ring % 0.9) / 0.9})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(lx, ly, rr3, rr3 * 0.5, 0, 0, 7); ctx.stroke(); }
       if (st.flags.window && S.id === "home") for (let i = 0; i < 8; i++) { const u = (st.time * 0.22 + i / 8) % 1, [px, py] = P(2.2 + u * 6, 1.2 + Math.sin(u * 6 + i) * 0.8 + u * 3.5, 1.7 - u * 1.4); ctx.font = "14px sans-serif"; ctx.textAlign = "center"; ctx.fillText("🌸", px, py); }
@@ -336,7 +364,7 @@ JP.world = (() => {
     const startScene = JP.worldData.scenes[opts.scene] ? opts.scene : "street";
     load(startScene, opts.x, opts.y);
     raf = requestAnimationFrame(frame);
-    return {st, joy, keys, stop, resize, step, draw, load, act: () => { wantAct = true; }, go: (to, tx, ty) => { if (!st.fadeDir) { st.pending = {to, tx, ty}; st.fadeDir = 1; } }, refreshTree: () => { tstatT = -99; }, fx: playAnim, poke, spawnNeko, removeEvent, comp, setRev: n => { st.rev = Math.max(0, Math.min(2, n | 0)); }, pause: b => { st.paused = !!b; }, shift: px => { st.shift = px; }, applySched: () => applySched(true), setTod: i => { st.tod = ((i % 4) + 4) % 4; st.auto = false; }, blocked: isBlocked, scene: () => S, near: () => near, objs: () => objs};
+    return {st, joy, keys, stop, resize, setZoom: k => { st.zoomK = k; resize(); }, step, draw, load, act: () => { wantAct = true; }, go: (to, tx, ty) => { if (!st.fadeDir) { st.pending = {to, tx, ty}; st.fadeDir = 1; } }, refreshTree: () => { tstatT = -99; }, fx: playAnim, poke, spawnNeko, removeEvent, comp, setRev: n => { st.rev = Math.max(0, Math.min(2, n | 0)); }, pause: b => { st.paused = !!b; }, shift: px => { st.shift = px; }, applySched: () => applySched(true), setTod: i => { st.tod = ((i % 4) + 4) % 4; st.auto = false; }, blocked: isBlocked, scene: () => S, near: () => near, objs: () => objs};
   }
   return {create, TOD, todOf, proj, TW, TH};
 })();
